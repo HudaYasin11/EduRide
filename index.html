@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+<meta name="viewport" content ="width=device-width, initial-scale=1.0">
+<title>EduRide |UET Lahore - Campus Transit Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajaxlibs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+}
+
+:root {
+--uet-dark:#0A1E3F;
+--uet-navy: #0F2B4C;
+--uet-blue: #1A3A6B;
+--uet-gold:#FFD700;
+--uet-gold-dark:#E6C200;
+--uet-white: #FFFFFF;
+--uet-gray: #F5F7FA;
+--uet-text: #2C3E50;
+--uet-text-light:#7F8C8D;
+--success:#27AE60;
+--warning: #F39C12;
+--danger: #E74C3C;
+}
+
+body{
+font-family: 'Poppins',sans-serif;
+background: linear-gradient(135deg, var(--uet-dark) 0%, var(--uet-navy)100%);
+min-height:100vh;
+overflow-x: hidden;
+}
+
+.bg-pattern{
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+z-index: 0;
+opacity: 0.05;
+background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns= 'http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23FFD700' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+pointer-events: none;
+}
+
+/*Main Container */
+.app-container {
+display: flex;
+position: relative;
+z-index: 1;
+}
+
+.sidebar {
+width:280px;
+background: var(--uet-dark);
+box-shadow: 4px 0 20px rgba(0,0,0,0.3);
+padding: 2rem 1.5rem;
+position:fixed;
+height: 100vh;
+overflow-y: auto;
+transition: all 0.3s ease;
+border-right: 1px solid rgba(255,215,0,0.1);
+}
+
+.logo{
+display:flex;
+align-items: center;
+gap: 0.75rem;
+margin-bottom:2.5rem;
+
+padding-bottom: 1.5rem;
+border-bottom: 2px solid rgba(255,215,0);
+}
+.logo-icon {
+width: 45px;
+height: 45px;
+background: var(--uet-gold);
+border-radius: 12px;
+display: flex;
+align-items: center;
+justify-content: center;
+}
+
+.logo-icon i {
+font-size: 1.5rem;
+color: var(--uet-dark);
+}
+.logo-text h2 {
+font-size: 1.25rem;
+font-weight: 700;
+color: var(--uet-white);
+}
+.logo-text p {
+font-size: 0.7rem;
+color: rgba(255,215,0,0.7);
+letter-spacing: 1px;
+}
+
+.nav-menu{
+
+list-style: none;
+margin-top:1rem;
+}
+.nav-item{
+margin-bottom:0.5rem;
+}
+
+.nav-link{
+display: flex;
+align-items:center;
+gap: 1rem;
+padding:0.9875rem 1rem;
+border-radius: 12px;
+color: rgba(255,255,255,0.7);
+text-decoration: none;
+transition: all 0.3s ease;
+font-weight: 500;
+}
+.nav-link i{
+width: 24px;
+font-size: 1.2rem;
+}
+.nav-link:hover{
+background: rgba(255,215,0,0.1);
+color: var(--uet-gold);
+transform: translateX(5px);
+}
+.nav-link.active{
+background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,215,0,0.05));
+color: var(--uet-gold);
+border-left: 3px solid var(--uet-gold);
+}
+.main-content{
+flex: 1;
+margin-left:280px;
+padding: 1.5rem 2rem;
+}
+</style>
+</head>
+<body>
+<div class="bg-pattern"><div>
+<div class="app-container".
+<!--Siderbar -->
+<aside class="sidebar">
+<div class="logo">
+<div class="logo">
+<div class="logo-icon">
+<i class="fas fa-bus-alt"></i>
+</div>
+<dic class="logo-text">
+<h2>EduRide</h2>
+<p>UET LAHORE</p>
+,/div>
+<ul class="nav-mnu">
+<li class="nav-item"><a href="#" class="nav-link active"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></a></li>
+<li class="nav-item"><a href="#" class="nav-link"><i class="fas fa-route"></i><span>Find Route</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link"><i class="fas fa-calendar-alt"></i><span>Schedules</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link"><i class="fas fa-map-marker-alt"></i><span>Live Tracking</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link"><i class="fas fa-chart-line"></i><span>Analytics</span></a></li>
+                <li class="nav-item"><a href="#" class="nav-link"><i class="fas fa-cog"></i><span>Settings</span></a></li>
+            </ul>
+        </aside>
+<!--Main Content -->
+<main class="main-content">
+<!-- Top Bar -->
+<div class="tp-bar">
+<div class="greeting">
+<h1>Welcome back,Admin<h1>
+<p>Manage your campus transit system efficiently</p>
+</div>
+<div class="top-bar-actions">
+<div class ="date-time" id="dateTime"></div>
+<div class="user-profile">
+<div class="user-avatar">AD</div>
+<i class="fas fa-chevron-down"></i>
+</div>
+</div>
+</div>
+
+
+
+
+
+
