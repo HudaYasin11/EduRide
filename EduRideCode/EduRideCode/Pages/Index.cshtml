@@ -1,10 +1,174 @@
 ﻿@page
-@model IndexModel
+@model EduRideGUI.Pages.IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="top-bar">
+    <div class="greeting">
+        <h1>Welcome back, @Model.UserName</h1>
+        <p>Manage your campus transit system efficiently</p>
+    </div>
+    <div class="top-bar-actions">
+        <div class="date-time" id="dateTime"></div>
+        <div class="user-profile">
+            <div class="user-avatar">@Model.UserInitials</div>
+            <i class="fas fa-chevron-down"></i>
+        </div>
+    </div>
 </div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-info">
+            <h3>ACTIVE BUSES</h3>
+            <div class="stat-number">@Model.ActiveBuses</div>
+            <div class="stat-change"><i class="fas fa-arrow-up"></i> +3 this week</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-bus"></i></div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-info">
+            <h3>ACTIVE ROUTES</h3>
+            <div class="stat-number">@Model.ActiveRoutes</div>
+            <div class="stat-change"><i class="fas fa-random"></i> 2 merged routes</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-road"></i></div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-info">
+            <h3>TODAY'S RIDERS</h3>
+            <div class="stat-number">@Model.TodayRiders.ToString("N0")</div>
+            <div class="stat-change"><i class="fas fa-arrow-up"></i> +12% from yesterday</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-users"></i></div>
+    </div>
+    
+    <div class="stat-card">
+        <div class="stat-info">
+            <h3>ON-TIME RATE</h3>
+            <div class="stat-number">@Model.OnTimeRate%</div>
+            <div class="stat-change"><i class="fas fa-arrow-up"></i> +2.3% this month</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+    </div>
+</div>
+
+<div class="section-title">
+    <div class="bar"></div>
+    <h2>Portal Access</h2>
+</div>
+
+<div class="role-grid">
+    <div class="role-card" onclick="window.location.href='/Student/RouteFinder'">
+        <div class="role-header student">
+            <h3><i class="fas fa-graduation-cap"></i> Student Portal</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Real-time bus tracking with ETA</li>
+                <li><i class="fas fa-check-circle"></i> QR code scanning for bus info</li>
+                <li><i class="fas fa-check-circle"></i> Schedule management & route finder</li>
+                <li><i class="fas fa-check-circle"></i> Submit complaints & view challans</li>
+            </ul>
+            <button class="role-btn">Access Student Portal →</button>
+        </div>
+    </div>
+    
+    <div class="role-card" onclick="window.location.href='/Driver/MarkAttendance'">
+        <div class="role-header driver">
+            <h3><i class="fas fa-truck"></i> Driver Portal</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Digital attendance marking</li>
+                <li><i class="fas fa-check-circle"></i> View assigned routes & schedules</li>
+                <li><i class="fas fa-check-circle"></i> Update real-time bus occupancy</li>
+                <li><i class="fas fa-check-circle"></i> Report mechanical & operational issues</li>
+            </ul>
+            <button class="role-btn">Access Driver Portal →</button>
+        </div>
+    </div>
+    
+    <div class="role-card" onclick="window.location.href='/Admin/ManageBuses'">
+        <div class="role-header admin">
+            <h3><i class="fas fa-user-shield"></i> Admin Portal</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Complete bus & route management</li>
+                <li><i class="fas fa-check-circle"></i> Route merging & optimization</li>
+                <li><i class="fas fa-check-circle"></i> Driver payroll & salary management</li>
+                <li><i class="fas fa-check-circle"></i> Advanced analytics & reports</li>
+            </ul>
+            <button class="role-btn">Access Admin Portal →</button>
+        </div>
+    </div>
+</div>
+
+<div class="section-title">
+    <div class="bar"></div>
+    <h2>Analytics & Insights</h2>
+</div>
+
+<div class="charts-grid">
+    <div class="chart-card">
+        <h4><i class="fas fa-chart-line"></i> Occupancy Trends (Last 7 Days)</h4>
+        <canvas id="occupancyChart"></canvas>
+    </div>
+    <div class="chart-card">
+        <h4><i class="fas fa-chart-pie"></i> Route Distribution</h4>
+        <canvas id="routeChart"></canvas>
+    </div>
+</div>
+
+<div class="footer">
+    <p>© 2026 EduRide - Campus Bus Management System | University of Engineering and Technology, Lahore</p>
+</div>
+
+@section Scripts {
+    <script>
+        // Occupancy Chart
+        const ctx1 = document.getElementById('occupancyChart').getContext('2d');
+        new Chart(ctx1, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Average Occupancy (%)',
+                    data: @Html.Raw(Model.OccupancyData),
+                    borderColor: '#FFD700',
+                    backgroundColor: 'rgba(255, 215, 0, 0.05)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+
+        // Route Distribution Chart
+        const ctx2 = document.getElementById('routeChart').getContext('2d');
+        new Chart(ctx2, {
+            type: 'doughnut',
+            data: {
+                labels: @Html.Raw(Model.RouteLabels),
+                datasets: [{
+                    data: @Html.Raw(Model.ChartData),
+                    backgroundColor: ['#FFD700', '#1A3A6B', '#0F2B4C', '#E6C200']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    </script>
+}
