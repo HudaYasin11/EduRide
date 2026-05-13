@@ -1,92 +1,174 @@
 ﻿@page
-@model EduRideCode.Pages.Driver.AssignedRouteModel
 @{
-	ViewData["Title"] = "Assigned Route";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Assigned Route | EduRide";
+    ViewData["PageTitle"] = "Your Assigned Route";
+    ViewData["PageSubtitle"] = "View your route details, stops, and timings";
+    ViewData["UserInitials"] = "DR";
 }
-<div class="top-bar">
-    <div class="greeting">
-        <h1>Assigned Route</h1>
-        <p>Your current route details with stop sequence</p>
-    </div>
-</div>
 
-<div class="route-info-grid">
-    <div class="card shadow">
-        <div class="card-header" style="background: var(--uet-navy); color: white;">
-            <h3>Route Details</h3>
-        </div>
-        <div class="card-body">
-            <div class="info-row"><strong>Route Name:</strong> @Model.RouteName</div>
-            <div class="info-row"><strong>Route Code:</strong> @Model.RouteCode</div>
-            <div class="info-row"><strong>Bus Number:</strong> @Model.BusNumber</div>
-            <div class="info-row"><strong>Total Distance:</strong> @Model.TotalDistance km</div>
-            <div class="info-row"><strong>Estimated Duration:</strong> @Model.EstimatedDuration mins</div>
-        </div>
+<div class="route-details">
+    <div class="route-header-card">
+        <h2><i class="fas fa-road"></i> Route A-101 - Main Campus Express</h2>
+        <p>Monday - Friday | Morning Shift (7:00 AM - 2:00 PM)</p>
     </div>
 
-    <div class="card shadow">
-        <div class="card-header" style="background: var(--uet-navy); color: white;">
-            <h3>Stops Sequence</h3>
-        </div>
-        <div class="card-body" style="overflow-y: auto; max-height: 400px;">
-            <div class="timeline">
-                @foreach (var stop in Model.RouteStops)
-                {
-                    <div class="timeline-item @(stop.IsCurrent ? "current" : "")">
-                        <div class="timeline-marker">
-                            @if (stop.IsCompleted)
-                            {
-                                <span>✓</span>
-                            }
-                            else if (stop.IsCurrent)
-                            {
-                                <span>🔴</span>
-                            }
-                            else
-                            {
-                                <span>@stop.Sequence</span>
-                            }
-                        </div>
-                        <div class="timeline-content">
-                            <h4>@stop.StopName</h4>
-                            <div class="timeline-details">
-                                <span>⏰ @stop.ArrivalTime</span>
-                                <span>📍 @stop.Address</span>
-                            </div>
-                            @if (stop.StudentsBoarding > 0)
-                            {
-                                <div class="student-count">👥 @stop.StudentsBoarding students board here</div>
-                            }
-                        </div>
-                    </div>
-                }
+    <div class="route-stats">
+        <div class="stat-badge"><i class="fas fa-map-marker-alt"></i> 12 Stops</div>
+        <div class="stat-badge"><i class="fas fa-clock"></i> 45 min duration</div>
+        <div class="stat-badge"><i class="fas fa-bus"></i> Bus #BUS-101</div>
+    </div>
+
+    <div class="stops-container">
+        <h3><i class="fas fa-list-ol"></i> Stop Schedule</h3>
+        
+        <div class="stop-list">
+            <div class="stop-item">
+                <div class="stop-number">1</div>
+                <div class="stop-info">
+                    <div class="stop-name">Main Campus</div>
+                    <div class="stop-time">07:00 AM (Departure)</div>
+                </div>
+                <div class="stop-status">Starting Point</div>
             </div>
-        </div>
-    </div>
-</div>
-
-<div class="card shadow">
-    <div class="card-body">
-        <h3>Current Location</h3>
-        <div class="map-placeholder">
-            <div style="background: #e9ecef; height: 300px; display: flex; align-items: center; justify-content: center; border-radius: 8px;">
-                <p>📍 Map View - Route tracking visualization</p>
-                <p style="font-size: 12px; color: #666;">(Google Maps integration will be added in final phase)</p>
+            
+            <div class="stop-item">
+                <div class="stop-number">2</div>
+                <div class="stop-info">
+                    <div class="stop-name">Engineering Block</div>
+                    <div class="stop-time">07:15 AM (Arrival) | 07:20 AM (Departure)</div>
+                </div>
+                <button class="btn-complete" onclick="alert('Stop 2 marked as completed')">✓ Complete</button>
+            </div>
+            
+            <div class="stop-item">
+                <div class="stop-number">3</div>
+                <div class="stop-info">
+                    <div class="stop-name">Library</div>
+                    <div class="stop-time">07:30 AM (Arrival) | 07:35 AM (Departure)</div>
+                </div>
+                <button class="btn-complete" onclick="alert('Stop 3 marked as completed')">✓ Complete</button>
+            </div>
+            
+            <div class="stop-item">
+                <div class="stop-number">4</div>
+                <div class="stop-info">
+                    <div class="stop-name">Hostel</div>
+                    <div class="stop-time">07:45 AM (Arrival) | 07:50 AM (Departure)</div>
+                </div>
+                <button class="btn-complete" onclick="alert('Stop 4 marked as completed')">✓ Complete</button>
+            </div>
+            
+            <div class="stop-item">
+                <div class="stop-number">5</div>
+                <div class="stop-info">
+                    <div class="stop-name">City Station</div>
+                    <div class="stop-time">08:00 AM (Arrival) | 08:05 AM (Departure)</div>
+                </div>
+                <button class="btn-complete" onclick="alert('Stop 5 marked as completed')">✓ Complete</button>
+            </div>
+            
+            <div class="stop-item">
+                <div class="stop-number">6</div>
+                <div class="stop-info">
+                    <div class="stop-name">University Chowk</div>
+                    <div class="stop-time">08:15 AM (Arrival) | 08:20 AM (Departure)</div>
+                </div>
+                <button class="btn-complete" onclick="alert('Stop 6 marked as completed')">✓ Complete</button>
+            </div>
+            
+            <div class="stop-item">
+                <div class="stop-number">7</div>
+                <div class="stop-info">
+                    <div class="stop-name">Main Campus (Return)</div>
+                    <div class="stop-time">09:00 AM (Arrival)</div>
+                </div>
+                <div class="stop-status">End Point</div>
             </div>
         </div>
     </div>
 </div>
 
 <style>
-    .route-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; margin-bottom: 25px; }
-    .info-row { padding: 10px 0; border-bottom: 1px solid #eee; }
-    .timeline { position: relative; padding-left: 30px; }
-    .timeline:before { content: ''; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: #ddd; }
-    .timeline-item { position: relative; margin-bottom: 30px; display: flex; }
-    .timeline-marker { position: absolute; left: -30px; width: 30px; height: 30px; background: white; border: 2px solid var(--uet-gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
-    .timeline-item.current .timeline-marker { background: var(--uet-gold); color: white; border-color: var(--uet-navy); }
-    .timeline-content { flex: 1; padding-left: 20px; }
-    .timeline-content h4 { margin: 0 0 8px; color: var(--uet-navy); }
-    .timeline-details { display: flex; gap: 15px; font-size: 13px; color: #666; margin-bottom: 8px; }
-    .student-count { font-size: 12px; background: #e8f4e8; padding: 4px 8px; border-radius: 4px; display: inline-block; }
+    .route-details {
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+    .route-header-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        text-align: center;
+    }
+    .route-header-card h2 {
+        color: #0A1E3F;
+        margin-bottom: 0.5rem;
+    }
+    .route-header-card p {
+        color: gray;
+    }
+    .route-stats {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+    .stat-badge {
+        background: white;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+    }
+    .stops-container {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+    }
+    .stops-container h3 {
+        color: #0A1E3F;
+        margin-bottom: 1rem;
+    }
+    .stop-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 0.75rem;
+        border-bottom: 1px solid #eee;
+    }
+    .stop-number {
+        width: 35px;
+        height: 35px;
+        background: #0A1E3F;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+    .stop-info {
+        flex: 1;
+    }
+    .stop-name {
+        font-weight: bold;
+        color: #0A1E3F;
+    }
+    .stop-time {
+        font-size: 0.75rem;
+        color: gray;
+    }
+    .stop-status {
+        font-size: 0.8rem;
+        color: #27ae60;
+        font-weight: bold;
+    }
+    .btn-complete {
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        cursor: pointer;
+    }
 </style>

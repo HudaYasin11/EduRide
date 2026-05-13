@@ -1,0 +1,163 @@
+﻿@page
+@{
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Update Occupancy | EduRide";
+    ViewData["PageTitle"] = "Update Bus Occupancy";
+    ViewData["PageSubtitle"] = "Update real-time passenger count at each stop";
+    ViewData["UserInitials"] = "DR";
+}
+
+<div class="occupancy-container">
+    <div class="bus-info-card">
+        <h3><i class="fas fa-bus"></i> Bus A-101 - Main Campus Express</h3>
+        <p>Total Capacity: 65 seats</p>
+        <div class="capacity-bar">
+            <div class="capacity-fill" style="width: 65%;"></div>
+        </div>
+        <div class="current-occupancy">Current Occupancy: <strong id="currentOccupancy">42</strong> / 65 passengers</div>
+    </div>
+
+    <div class="stops-card">
+        <h3><i class="fas fa-map-marker-alt"></i> Stop-wise Occupancy Update</h3>
+        
+        <div class="stop-update-list">
+            <div class="stop-update-item">
+                <div class="stop-name">Main Campus</div>
+                <div class="stop-action">
+                    <input type="number" id="stop1" class="occupancy-input" placeholder="Passengers boarded" value="15">
+                    <button class="btn-update" onclick="updateOccupancy('stop1', 15)">Update</button>
+                </div>
+            </div>
+            
+            <div class="stop-update-item">
+                <div class="stop-name">Engineering Block</div>
+                <div class="stop-action">
+                    <input type="number" id="stop2" class="occupancy-input" placeholder="Passengers boarded" value="8">
+                    <button class="btn-update" onclick="updateOccupancy('stop2', 8)">Update</button>
+                </div>
+            </div>
+            
+            <div class="stop-update-item">
+                <div class="stop-name">Library</div>
+                <div class="stop-action">
+                    <input type="number" id="stop3" class="occupancy-input" placeholder="Passengers boarded" value="12">
+                    <button class="btn-update" onclick="updateOccupancy('stop3', 12)">Update</button>
+                </div>
+            </div>
+            
+            <div class="stop-update-item">
+                <div class="stop-name">Hostel</div>
+                <div class="stop-action">
+                    <input type="number" id="stop4" class="occupancy-input" placeholder="Passengers boarded" value="7">
+                    <button class="btn-update" onclick="updateOccupancy('stop4', 7)">Update</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-card">
+        <h3><i class="fas fa-chart-line"></i> Occupancy Summary</h3>
+        <table class="summary-table">
+            <tr><td>Total Boarded:</td><td id="totalBoarded">42</td></tr>
+            <tr><td>Total Seats:</td><td>65</td></tr>
+            <tr><td>Available Seats:</td><td id="availableSeats">23</td></tr>
+            <tr><td>Occupancy Rate:</td><td id="occupancyRate">65%</td></tr>
+        </table>
+    </div>
+</div>
+
+<style>
+    .occupancy-container {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+    .bus-info-card, .stops-card, .summary-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+    }
+    .summary-card {
+        grid-column: span 2;
+    }
+    .bus-info-card h3, .stops-card h3, .summary-card h3 {
+        color: #0A1E3F;
+        margin-bottom: 1rem;
+    }
+    .capacity-bar {
+        background: #e0e0e0;
+        border-radius: 10px;
+        height: 20px;
+        margin: 1rem 0;
+    }
+    .capacity-fill {
+        background: #FFD700;
+        height: 100%;
+        border-radius: 10px;
+        width: 0%;
+    }
+    .stop-update-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem;
+        border-bottom: 1px solid #eee;
+    }
+    .stop-name {
+        font-weight: bold;
+        color: #0A1E3F;
+    }
+    .occupancy-input {
+        width: 100px;
+        padding: 0.5rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        margin-right: 0.5rem;
+    }
+    .btn-update {
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    .summary-table {
+        width: 100%;
+    }
+    .summary-table td {
+        padding: 0.5rem;
+    }
+    @@media (max-width: 768px) {
+        .occupancy-container {
+            grid-template-columns: 1fr;
+        }
+        .summary-card {
+            grid-column: span 1;
+        }
+    }
+</style>
+
+<script>
+    let totalOccupancy = 42;
+    
+    function updateOccupancy(stopId, boarded) {
+        const input = document.getElementById(stopId);
+        const newBoarders = parseInt(input.value) || 0;
+        totalOccupancy += newBoarders;
+        
+        if (totalOccupancy > 65) {
+            alert('⚠️ Bus capacity exceeded! Only 65 seats available.');
+            totalOccupancy = 65;
+        }
+        
+        document.getElementById('currentOccupancy').innerText = totalOccupancy;
+        document.getElementById('totalBoarded').innerText = totalOccupancy;
+        document.getElementById('availableSeats').innerText = 65 - totalOccupancy;
+        const rate = Math.round((totalOccupancy / 65) * 100);
+        document.getElementById('occupancyRate').innerText = rate + '%';
+        document.querySelector('.capacity-fill').style.width = rate + '%';
+        
+        alert(`✅ Occupancy updated!\nBoarded: ${newBoarders} passengers\nTotal: ${totalOccupancy} / 65`);
+    }
+</script>

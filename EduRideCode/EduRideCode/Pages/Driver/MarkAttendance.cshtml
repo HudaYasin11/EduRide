@@ -1,317 +1,143 @@
 ﻿@page
-@model EduRideCode.Pages.Driver.MarkAttendanceModel
 @{
-	 ViewData["Title"] = "Mark Attendance";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Mark Attendance | EduRide";
+    ViewData["PageTitle"] = "Mark Attendance";
+    ViewData["PageSubtitle"] = "Record your daily shift attendance";
+    ViewData["UserInitials"] = "DR";
 }
-<div class="top-bar">
-    <div class="greeting">
-        <h1>Mark Attendance</h1>
-        <p>Record your daily attendance for duty</p>
-    </div>
-    <div class="top-bar-actions">
-        <div class="date-time" id="dateTime"></div>
-    </div>
-</div>
 
-<div class="row">
-    <div class="col-md-6">
-        <div class="card shadow">
-            <div class="card-header" style="background: var(--uet-navy); color: white;">
-                <h3><i class="fas fa-check-circle"></i> Today's Attendance</h3>
-            </div>
-            <div class="card-body">
-                <form method="post">
-                    <div class="driver-info">
-                        <div class="info-row">
-                            <label>Driver Name:</label>
-                            <span>@Model.DriverName</span>
-                        </div>
-                        <div class="info-row">
-                            <label>Driver ID:</label>
-                            <span>@Model.DriverId</span>
-                        </div>
-                        <div class="info-row">
-                            <label>Assigned Bus:</label>
-                            <span>@Model.AssignedBusNumber</span>
-                        </div>
-                        <div class="info-row">
-                            <label>Today's Date:</label>
-                            <span>@DateTime.Now.ToString("dddd, MMMM dd, yyyy")</span>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Shift Type</label>
-                        <div class="radio-group">
-                            <label class="radio-label">
-                                <input type="radio" asp-for="ShiftType" value="Morning" checked />
-                                <span>🌅 Morning Shift (6:00 AM - 2:00 PM)</span>
-                            </label>
-                            <label class="radio-label">
-                                <input type="radio" asp-for="ShiftType" value="Evening" />
-                                <span>🌙 Evening Shift (2:00 PM - 10:00 PM)</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Attendance Type</label>
-                        <div class="radio-group">
-                            <label class="radio-label">
-                                <input type="radio" asp-for="AttendanceType" value="CheckIn" checked />
-                                <span>✅ Check In (Start Duty)</span>
-                            </label>
-                            <label class="radio-label">
-                                <input type="radio" asp-for="AttendanceType" value="CheckOut" />
-                                <span>🔚 Check Out (End Duty)</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Current Bus Mileage (km)</label>
-                        <input type="number" asp-for="CurrentMileage" class="form-control" step="0.1" placeholder="Enter current odometer reading" />
-                    </div>
-
-                    <div class="form-group">
-                        <label>Additional Notes</label>
-                        <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Any issues or remarks about today's shift..."></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Select Status</label>
-                        <select asp-for="Status" class="form-control">
-                            <option value="Present">Present - On Duty</option>
-                            <option value="Late">Late - Arrived Late</option>
-                            <option value="OnLeave">On Leave - Approved Leave</option>
-                            <option value="Absent">Absent - Unauthorized</option>
-                        </select>
-                    </div>
-
-                    @if (Model.HasCheckedIn && Model.AttendanceType == "CheckIn")
-                    {
-                        <div class="alert alert-warning">
-                            <i class="fas fa-info-circle"></i> You have already checked in today at @Model.CheckInTime.
-                            @if (!Model.HasCheckedOut)
-                            {
-                                <span>Please check out when you end your shift.</span>
-                            }
-                        </div>
-                    }
-
-                    @if (Model.HasCheckedOut)
-                    {
-                        <div class="alert alert-success">
-                            <i class="fas fa-check-circle"></i> You have completed your attendance for today!
-                        </div>
-                    }
-
-                    <div class="button-group">
-                        <button type="submit" class="btn" style="background: var(--uet-gold);" @(Model.HasCheckedOut ? "disabled" : "")>
-                            <i class="fas fa-save"></i> @(Model.HasCheckedIn ? "Check Out" : "Check In")
-                        </button>
-                    </div>
-                </form>
+<div class="attendance-container">
+    <div class="attendance-card">
+        <div class="date-box">
+            <div class="date-day" id="currentDay">Monday</div>
+            <div class="date-full" id="currentDate">May 14, 2026</div>
+        </div>
+        
+        <div class="shift-info">
+            <h3><i class="fas fa-bus"></i> Today's Shift</h3>
+            <div class="shift-detail">
+                <span><i class="fas fa-route"></i> Route: A-101 (Main Campus Express)</span>
+                <span><i class="fas fa-clock"></i> Time: 7:00 AM - 2:00 PM</span>
+                <span><i class="fas fa-map-marker-alt"></i> Stops: 12 stops</span>
             </div>
         </div>
-    </div>
-
-    <div class="col-md-6">
-        <div class="card shadow">
-            <div class="card-header" style="background: var(--uet-navy); color: white;">
-                <h3><i class="fas fa-history"></i> Attendance History</h3>
-            </div>
-            <div class="card-body" style="overflow-y: auto; max-height: 500px;">
-                @if (Model.AttendanceHistory.Any())
-                {
-                    <table class="history-table">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Shift</th>
-                                <th>Check In</th>
-                                <th>Check Out</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var record in Model.AttendanceHistory)
-                            {
-                                <tr>
-                                    <td>@record.Date</td>
-                                    <td>@record.ShiftType</td>
-                                    <td>@record.CheckInTime</td>
-                                    <td>@record.CheckOutTime</td>
-                                    <td>
-                                        <span class="status-badge @record.Status.ToLower()">@record.Status</span>
-                                    </td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                }
-                else
-                {
-                    <p class="text-muted">No attendance history found.</p>
-                }
-            </div>
+        
+        <div class="attendance-actions">
+            <button class="btn-checkin" onclick="markAttendance('Check In')">
+                <i class="fas fa-sign-in-alt"></i> Check In
+            </button>
+            <button class="btn-checkout" onclick="markAttendance('Check Out')">
+                <i class="fas fa-sign-out-alt"></i> Check Out
+            </button>
         </div>
-
-        <div class="card shadow mt-3">
-            <div class="card-header" style="background: var(--uet-navy); color: white;">
-                <h3><i class="fas fa-chart-line"></i> This Month Summary</h3>
-            </div>
-            <div class="card-body">
-                <div class="summary-stats">
-                    <div class="summary-item">
-                        <div class="summary-number">@Model.PresentDays</div>
-                        <div class="summary-label">Present Days</div>
-                    </div>
-                    <div class="summary-item">
-                        <div class="summary-number">@Model.LateDays</div>
-                        <div class="summary-label">Late Days</div>
-                    </div>
-                    <div class="summary-item">
-                        <div class="summary-number">@Model.LeaveDays</div>
-                        <div class="summary-label">Leave Days</div>
-                    </div>
-                    <div class="summary-item">
-                        <div class="summary-number">@Model.AbsentDays</div>
-                        <div class="summary-label">Absent Days</div>
-                    </div>
-                </div>
-                <div class="total-days">
-                    Total Working Days: @Model.TotalWorkingDays
-                </div>
-            </div>
+        
+        <div class="attendance-history">
+            <h4><i class="fas fa-history"></i> Recent Attendance</h4>
+            <table class="history-table">
+                <thead>
+                    <tr><th>Date</th><th>Check In</th><th>Check Out</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>May 13, 2026</td><td>06:58 AM</td><td>02:05 PM</td><td class="present">Present</td></tr>
+                    <tr><td>May 12, 2026</td><td>07:00 AM</td><td>02:00 PM</td><td class="present">Present</td></tr>
+                    <tr><td>May 11, 2026</td><td>07:15 AM</td><td>02:10 PM</td><td class="late">Late</td></tr>
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
 
 <style>
-    .driver-info {
-        background: #f8f9fa;
-        padding: 15px;
-        border-radius: 10px;
-        margin-bottom: 20px;
+    .attendance-container {
+        max-width: 800px;
+        margin: 0 auto;
     }
-    .info-row {
-        display: flex;
-        justify-content: space-between;
-        padding: 8px 0;
-        border-bottom: 1px solid #eee;
+    .attendance-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
     }
-    .info-row label {
-        font-weight: 600;
-        color: var(--uet-navy);
+    .date-box {
+        text-align: center;
+        padding: 1rem;
+        background: #0A1E3F;
+        color: white;
+        border-radius: 16px;
+        margin-bottom: 1.5rem;
     }
-    .form-group {
-        margin-bottom: 20px;
+    .date-day {
+        font-size: 1.5rem;
+        font-weight: bold;
     }
-    .form-group label {
-        display: block;
-        margin-bottom: 8px;
-        font-weight: 600;
-        color: var(--uet-navy);
+    .date-full {
+        font-size: 0.9rem;
+        opacity: 0.8;
     }
-    .form-control {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid #ddd;
-        border-radius: 8px;
-        font-size: 14px;
-    }
-    .radio-group {
-        display: flex;
-        gap: 20px;
-        flex-wrap: wrap;
-    }
-    .radio-label {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        cursor: pointer;
-        padding: 8px 15px;
+    .shift-info {
         background: #f5f5f5;
-        border-radius: 25px;
+        border-radius: 16px;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
     }
-    .radio-label input {
-        margin: 0;
+    .shift-info h3 {
+        color: #0A1E3F;
+        margin-bottom: 0.5rem;
     }
-    .button-group {
-        margin-top: 20px;
-        text-align: right;
+    .shift-detail {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
     }
-    .btn {
-        padding: 10px 25px;
+    .shift-detail span {
+        font-size: 0.9rem;
+    }
+    .attendance-actions {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .btn-checkin, .btn-checkout {
+        flex: 1;
+        padding: 0.75rem;
         border: none;
-        border-radius: 8px;
-        cursor: pointer;
+        border-radius: 12px;
         font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-checkin {
+        background: #27ae60;
+        color: white;
+    }
+    .btn-checkout {
+        background: #e74c3c;
+        color: white;
+    }
+    .attendance-history h4 {
+        color: #0A1E3F;
+        margin-bottom: 0.5rem;
     }
     .history-table {
         width: 100%;
         border-collapse: collapse;
     }
     .history-table th, .history-table td {
-        padding: 10px;
+        padding: 0.5rem;
         text-align: left;
         border-bottom: 1px solid #eee;
     }
-    .history-table th {
-        background: var(--uet-navy);
-        color: white;
-    }
-    .status-badge {
-        padding: 4px 8px;
-        border-radius: 4px;
-        font-size: 12px;
-    }
-    .status-badge.present { background: #d4edda; color: #155724; }
-    .status-badge.late { background: #fff3cd; color: #856404; }
-    .status-badge.onleave { background: #cce5ff; color: #004085; }
-    .status-badge.absent { background: #f8d7da; color: #721c24; }
-    .alert {
-        padding: 12px;
-        border-radius: 8px;
-        margin: 15px 0;
-    }
-    .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
-    .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-    .summary-stats {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 15px;
-        margin-bottom: 15px;
-    }
-    .summary-item {
-        text-align: center;
-        padding: 15px;
-        background: #f8f9fa;
-        border-radius: 10px;
-    }
-    .summary-number {
-        font-size: 28px;
-        font-weight: bold;
-        color: var(--uet-navy);
-    }
-    .summary-label {
-        font-size: 12px;
-        color: #666;
-        margin-top: 5px;
-    }
-    .total-days {
-        text-align: center;
-        padding: 10px;
-        background: var(--uet-navy);
-        color: white;
-        border-radius: 8px;
-    }
-    .mt-3 { margin-top: 15px; }
-    .text-muted { color: #6c757d; }
-    .col-md-6 { width: 50%; float: left; padding: 0 10px; }
-    .row { display: flex; margin: 0 -10px; }
-    @@media (max-width: 768px) {
-        .col-md-6 { width: 100%; }
-    }
+    .present { color: #27ae60; font-weight: bold; }
+    .late { color: #e74c3c; font-weight: bold; }
 </style>
+
+<script>
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const now = new Date();
+    document.getElementById('currentDay').innerText = days[now.getDay()];
+    document.getElementById('currentDate').innerText = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    
+    function markAttendance(type) {
+        const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        alert(`${type} recorded at ${time}\n\nAttendance marked successfully!`);
+    }
+</script>
