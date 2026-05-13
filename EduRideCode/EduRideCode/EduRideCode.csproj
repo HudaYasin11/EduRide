@@ -9,7 +9,6 @@
   <ItemGroup>
     <Folder Include="BL\" />
     <Folder Include="DL\" />
-    <Folder Include="Pages\Driver\" />
     <Folder Include="Pages\Admin\" />
     <Folder Include="Pages\Account\" />
     <Folder Include="Pages\Student\" />
