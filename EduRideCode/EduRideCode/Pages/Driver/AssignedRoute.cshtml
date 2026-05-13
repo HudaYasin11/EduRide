@@ -1,0 +1,92 @@
+﻿@page
+@model EduRideCode.Pages.Driver.AssignedRouteModel
+@{
+	ViewData["Title"] = "Assigned Route";
+}
+<div class="top-bar">
+    <div class="greeting">
+        <h1>Assigned Route</h1>
+        <p>Your current route details with stop sequence</p>
+    </div>
+</div>
+
+<div class="route-info-grid">
+    <div class="card shadow">
+        <div class="card-header" style="background: var(--uet-navy); color: white;">
+            <h3>Route Details</h3>
+        </div>
+        <div class="card-body">
+            <div class="info-row"><strong>Route Name:</strong> @Model.RouteName</div>
+            <div class="info-row"><strong>Route Code:</strong> @Model.RouteCode</div>
+            <div class="info-row"><strong>Bus Number:</strong> @Model.BusNumber</div>
+            <div class="info-row"><strong>Total Distance:</strong> @Model.TotalDistance km</div>
+            <div class="info-row"><strong>Estimated Duration:</strong> @Model.EstimatedDuration mins</div>
+        </div>
+    </div>
+
+    <div class="card shadow">
+        <div class="card-header" style="background: var(--uet-navy); color: white;">
+            <h3>Stops Sequence</h3>
+        </div>
+        <div class="card-body" style="overflow-y: auto; max-height: 400px;">
+            <div class="timeline">
+                @foreach (var stop in Model.RouteStops)
+                {
+                    <div class="timeline-item @(stop.IsCurrent ? "current" : "")">
+                        <div class="timeline-marker">
+                            @if (stop.IsCompleted)
+                            {
+                                <span>✓</span>
+                            }
+                            else if (stop.IsCurrent)
+                            {
+                                <span>🔴</span>
+                            }
+                            else
+                            {
+                                <span>@stop.Sequence</span>
+                            }
+                        </div>
+                        <div class="timeline-content">
+                            <h4>@stop.StopName</h4>
+                            <div class="timeline-details">
+                                <span>⏰ @stop.ArrivalTime</span>
+                                <span>📍 @stop.Address</span>
+                            </div>
+                            @if (stop.StudentsBoarding > 0)
+                            {
+                                <div class="student-count">👥 @stop.StudentsBoarding students board here</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <h3>Current Location</h3>
+        <div class="map-placeholder">
+            <div style="background: #e9ecef; height: 300px; display: flex; align-items: center; justify-content: center; border-radius: 8px;">
+                <p>📍 Map View - Route tracking visualization</p>
+                <p style="font-size: 12px; color: #666;">(Google Maps integration will be added in final phase)</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .route-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; margin-bottom: 25px; }
+    .info-row { padding: 10px 0; border-bottom: 1px solid #eee; }
+    .timeline { position: relative; padding-left: 30px; }
+    .timeline:before { content: ''; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: #ddd; }
+    .timeline-item { position: relative; margin-bottom: 30px; display: flex; }
+    .timeline-marker { position: absolute; left: -30px; width: 30px; height: 30px; background: white; border: 2px solid var(--uet-gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    .timeline-item.current .timeline-marker { background: var(--uet-gold); color: white; border-color: var(--uet-navy); }
+    .timeline-content { flex: 1; padding-left: 20px; }
+    .timeline-content h4 { margin: 0 0 8px; color: var(--uet-navy); }
+    .timeline-details { display: flex; gap: 15px; font-size: 13px; color: #666; margin-bottom: 8px; }
+    .student-count { font-size: 12px; background: #e8f4e8; padding: 4px 8px; border-radius: 4px; display: inline-block; }
+</style>

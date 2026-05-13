@@ -1,0 +1,102 @@
+﻿@page
+@model EduRideCode.Pages.Driver.MarkAttendanceModel
+@{
+	ViewData["Title"] = "Mark Attendance";
+}
+<div class="top-bar">
+    <div class="greeting">
+        <h1>Mark Attendance</h1>
+        <p>Record student attendance for today's trip</p>
+    </div>
+    <div class="bus-info">
+        <span>🚌 Bus: @Model.BusNumber</span>
+        <span>📍 Route: @Model.RouteName</span>
+    </div>
+</div>
+
+<div class="card shadow">
+    <div class="card-body">
+        <div class="filter-section">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Select Stop</label>
+                    <select asp-for="SelectedStop" class="form-control" onchange="this.form.submit()">
+                        <option value="">All Stops</option>
+                        @foreach (var stop in Model.BusStops)
+                        {
+                            <option value="@stop">@stop</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" asp-for="AttendanceDate" class="form-control" onchange="this.form.submit()" />
+                </div>
+            </div>
+        </div>
+
+        <form method="post">
+            <div style="overflow-y: auto; max-height: 500px;">
+                <table class="attendance-table">
+                    <thead>
+                        <tr>
+                            <th>Select</th>
+                            <th>Student ID</th>
+                            <th>Student Name</th>
+                            <th>Boarding Stop</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Students.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <input type="checkbox" asp-for="Students[i].IsSelected" class="student-checkbox" data-index="@i" />
+                                </td>
+                                <td>@Model.Students[i].StudentId</td>
+                                <td>@Model.Students[i].StudentName</td>
+                                <td>@Model.Students[i].BoardingStop</td>
+                                <td>
+                                    <select asp-for="Students[i].Status" class="status-select">
+                                        <option value="Present">✓ Present</option>
+                                        <option value="Absent">✗ Absent</option>
+                                        <option value="Late">⏰ Late</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="button-group">
+                <button type="button" class="btn" id="selectAllBtn" style="background: #6c757d; color: white;">Select All</button>
+                <button type="button" class="btn" id="deselectAllBtn" style="background: #6c757d; color: white;">Deselect All</button>
+                <button type="submit" class="btn" style="background: var(--uet-gold);">Save Attendance</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .bus-info { display: flex; gap: 20px; font-size: 14px; color: #666; }
+    .filter-section { margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #eee; }
+    .form-row { display: flex; gap: 20px; align-items: flex-end; }
+    .form-group { flex: 1; }
+    .form-control { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+    .attendance-table { width: 100%; border-collapse: collapse; }
+    .attendance-table th, .attendance-table td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+    .attendance-table th { background: var(--uet-navy); color: white; position: sticky; top: 0; }
+    .button-group { margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end; }
+    .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+</style>
+
+<script>
+    document.getElementById('selectAllBtn')?.addEventListener('click', function() {
+        document.querySelectorAll('.student-checkbox').forEach(cb => cb.checked = true);
+    });
+    document.getElementById('deselectAllBtn')?.addEventListener('click', function() {
+        document.querySelectorAll('.student-checkbox').forEach(cb => cb.checked = false);
+    });
+</script>
