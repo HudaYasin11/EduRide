@@ -6,54 +6,129 @@ namespace EduRideCode.Pages.Driver
     public class MarkAttendanceModel : PageModel
     {
         [BindProperty]
-        public string SelectedStop { get; set; } = "";
+        public string ShiftType { get; set; } = "Morning";
 
         [BindProperty]
-        public string AttendanceDate { get; set; } = "";
+        public string AttendanceType { get; set; } = "CheckIn";
 
         [BindProperty]
-        public List<StudentAttendance> Students { get; set; } = new();
+        public decimal CurrentMileage { get; set; }
 
-        public string BusNumber { get; set; } = "BUS-101";
-        public string RouteName { get; set; } = "University Line - North";
-        public List<string> BusStops { get; set; } = new();
+        [BindProperty]
+        public string Notes { get; set; } = "";
+
+        [BindProperty]
+        public string Status { get; set; } = "Present";
+
+        // Driver Info
+        public string DriverName { get; set; } = "Mr Boota";
+        public string DriverId { get; set; } = "DRV-123";
+        public string AssignedBusNumber { get; set; } = "BUS-13";
+
+        // Attendance Status
+        public bool HasCheckedIn { get; set; }
+        public bool HasCheckedOut { get; set; }
+        public string CheckInTime { get; set; } = "";
+
+        // History & Stats
+        public List<AttendanceRecord> AttendanceHistory { get; set; } = new();
+        public int PresentDays { get; set; }
+        public int LateDays { get; set; }
+        public int LeaveDays { get; set; }
+        public int AbsentDays { get; set; }
+        public int TotalWorkingDays { get; set; }
+
         public void OnGet()
         {
-            AttendanceDate = DateTime.Now.ToString("yyyy-MM-dd");
-            LoadDummyData();
+            LoadDriverData();
+            LoadAttendanceHistory();
+            LoadMonthlyStats();
         }
 
-        public void OnPost()
+        public IActionResult OnPost()
         {
-            LoadDummyData();
-            // Process attendance
-            var selectedStudents = Students.Where(s => s.IsSelected).ToList();
-            // Save logic here (for GUI, just show message)
-            TempData["Message"] = $"Attendance saved for {selectedStudents.Count} students!";
-        }
+            LoadDriverData();
 
-        private void LoadDummyData()
-        {
-            BusStops = new List<string> { "Main Campus", "City Center", "North Town", "East Colony", "Westridge" };
-
-            Students = new List<StudentAttendance>
+            if (AttendanceType == "CheckIn")
             {
-                new() { StudentId = "2024-CS-101", StudentName = "Ali Raza", BoardingStop = "Main Campus", IsSelected = true, Status = "Present" },
-                new() { StudentId = "2024-CS-102", StudentName = "Sara Khan", BoardingStop = "City Center", IsSelected = true, Status = "Present" },
-                new() { StudentId = "2024-CS-103", StudentName = "Ahmed Malik", BoardingStop = "North Town", IsSelected = false, Status = "Absent" },
-                new() { StudentId = "2024-CS-104", StudentName = "Fatima Ali", BoardingStop = "East Colony", IsSelected = true, Status = "Present" },
-                new() { StudentId = "2024-CS-105", StudentName = "Omar Hassan", BoardingStop = "Westridge", IsSelected = true, Status = "Late" }
+                if (!HasCheckedIn)
+                {
+                    // Process check-in
+                    TempData["Success"] = $"✅ Check-in successful at {DateTime.Now:hh:mm tt}. Bus mileage: {CurrentMileage} km";
+                    HasCheckedIn = true;
+                    CheckInTime = DateTime.Now.ToString("hh:mm tt");
+                }
+                else
+                {
+                    ModelState.AddModelError("", "You have already checked in today!");
+                }
+            }
+            else // CheckOut
+            {
+                if (HasCheckedIn && !HasCheckedOut)
+                {
+                    // Process check-out
+                    TempData["Success"] = $"🔚 Check-out successful at {DateTime.Now:hh:mm tt}. Total duty hours calculated.";
+                    HasCheckedOut = true;
+                }
+                else if (!HasCheckedIn)
+                {
+                    ModelState.AddModelError("", "You must check in first before checking out!");
+                }
+                else if (HasCheckedOut)
+                {
+                    ModelState.AddModelError("", "You have already checked out today!");
+                }
+            }
+
+            LoadAttendanceHistory();
+            LoadMonthlyStats();
+            return Page();
+        }
+
+        private void LoadDriverData()
+        {
+            // In real app, this would come from database based on logged-in driver
+            DriverName = "John Smith";
+            DriverId = "DRV-1001";
+            AssignedBusNumber = "BUS-101";
+
+            // Check if already checked in today (would check database)
+            // For demo, we'll simulate based on some logic
+            HasCheckedIn = false; // This would come from DB
+            HasCheckedOut = false; // This would come from DB
+        }
+
+        private void LoadAttendanceHistory()
+        {
+            // Dummy attendance history
+            AttendanceHistory = new List<AttendanceRecord>
+            {
+                new() { Date = "2026-05-12", ShiftType = "Morning", CheckInTime = "06:15 AM", CheckOutTime = "02:30 PM", Status = "Present" },
+                new() { Date = "2026-05-11", ShiftType = "Morning", CheckInTime = "06:00 AM", CheckOutTime = "02:00 PM", Status = "Present" },
+                new() { Date = "2026-05-10", ShiftType = "Evening", CheckInTime = "02:15 PM", CheckOutTime = "10:00 PM", Status = "Late" },
+                new() { Date = "2026-05-09", ShiftType = "Morning", CheckInTime = "", CheckOutTime = "", Status = "OnLeave" },
+                new() { Date = "2026-05-08", ShiftType = "Morning", CheckInTime = "06:00 AM", CheckOutTime = "02:00 PM", Status = "Present" }
             };
         }
+
+        private void LoadMonthlyStats()
+        {
+            // Dummy monthly statistics
+            PresentDays = 18;
+            LateDays = 2;
+            LeaveDays = 1;
+            AbsentDays = 0;
+            TotalWorkingDays = 21;
+        }
     }
 
-    public class StudentAttendance
+    public class AttendanceRecord
     {
-        public string StudentId { get; set; } = "";
-        public string StudentName { get; set; } = "";
-        public string BoardingStop { get; set; } = "";
-        public bool IsSelected { get; set; }
-        public string Status { get; set; } = "Present";
+        public string Date { get; set; } = "";
+        public string ShiftType { get; set; } = "";
+        public string CheckInTime { get; set; } = "";
+        public string CheckOutTime { get; set; } = "";
+        public string Status { get; set; } = "";
     }
 }
-    
