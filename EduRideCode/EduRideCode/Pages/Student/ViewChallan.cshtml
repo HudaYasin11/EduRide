@@ -1,0 +1,290 @@
+﻿@page
+@{
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "View Challan | EduRide";
+    ViewData["PageTitle"] = "My Challans";
+    ViewData["PageSubtitle"] = "View your fines and payment status";
+    ViewData["UserInitials"] = "ST";
+}
+
+<div class="challan-summary">
+    <div class="summary-card">
+        <div class="summary-icon"><i class="fas fa-hourglass-half"></i></div>
+        <div class="summary-info">
+            <div class="summary-label">Pending Amount</div>
+            <div class="summary-value">PKR 1,500</div>
+        </div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="summary-info">
+            <div class="summary-label">Paid Amount</div>
+            <div class="summary-value">PKR 2,000</div>
+        </div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-icon"><i class="fas fa-receipt"></i></div>
+        <div class="summary-info">
+            <div class="summary-label">Total Challans</div>
+            <div class="summary-value">3</div>
+        </div>
+    </div>
+</div>
+
+<div class="challan-filters">
+    <select id="statusFilter" class="filter-select" onchange="filterChallans()">
+        <option value="all">All Challans</option>
+        <option value="pending">Pending</option>
+        <option value="paid">Paid</option>
+    </select>
+    <button class="btn-download" onclick="alert('Downloading challan summary report...')">
+        <i class="fas fa-download"></i> Download Summary
+    </button>
+</div>
+
+<div class="challan-table-container">
+    <table class="challan-table" id="challanTable">
+        <thead>
+            <tr><th>Challan ID</th><th>Violation Type</th><th>Amount</th><th>Issue Date</th><th>Due Date</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody id="challanBody">
+        </tbody>
+    </table>
+</div>
+
+<div id="paymentModal" class="payment-modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Pay Challan</h3>
+            <button class="close-modal" onclick="closePaymentModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p><strong>Challan ID:</strong> <span id="modalChallanId"></span></p>
+            <p><strong>Amount:</strong> <span id="modalAmount"></span></p>
+            <p><strong>Due Date:</strong> <span id="modalDueDate"></span></p>
+            <div class="payment-methods">
+                <label><input type="radio" name="payment" checked> Credit Card</label>
+                <label><input type="radio" name="payment"> JazzCash</label>
+                <label><input type="radio" name="payment"> EasyPaisa</label>
+                <label><input type="radio" name="payment"> Bank Transfer</label>
+            </div>
+            <button class="btn-pay-now" onclick="processPayment()">Pay Now</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .challan-summary {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .summary-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+    .summary-icon i {
+        font-size: 2rem;
+        color: #FFD700;
+    }
+    .summary-label {
+        font-size: 0.8rem;
+        color: gray;
+    }
+    .summary-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #0A1E3F;
+    }
+    .challan-filters {
+        background: white;
+        border-radius: 20px;
+        padding: 1rem 1.5rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .filter-select {
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        flex: 1;
+    }
+    .btn-download {
+        padding: 0.75rem 1.5rem;
+        background: #0A1E3F;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+    }
+    .challan-table-container {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        overflow-x: auto;
+    }
+    .challan-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .challan-table th, .challan-table td {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+    .challan-table th {
+        background: #0A1E3F;
+        color: white;
+        font-weight: 600;
+    }
+    .status-pending {
+        color: #e74c3c;
+        font-weight: bold;
+    }
+    .status-paid {
+        color: #27ae60;
+        font-weight: bold;
+    }
+    .btn-pay, .btn-view {
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
+        cursor: pointer;
+        margin-right: 0.25rem;
+    }
+    .btn-view {
+        background: #0A1E3F;
+        color: white;
+    }
+    .payment-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+    .modal-content {
+        background: white;
+        border-radius: 20px;
+        width: 90%;
+        max-width: 400px;
+    }
+    .modal-header {
+        padding: 1rem;
+        background: #0A1E3F;
+        color: white;
+        border-radius: 20px 20px 0 0;
+        display: flex;
+        justify-content: space-between;
+    }
+    .close-modal {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
+    .modal-body {
+        padding: 1.5rem;
+    }
+    .payment-methods {
+        margin: 1rem 0;
+    }
+    .payment-methods label {
+        display: block;
+        margin: 0.5rem 0;
+    }
+    .btn-pay-now {
+        width: 100%;
+        padding: 0.75rem;
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        border-radius: 12px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+</style>
+
+<script>
+    const challans = [
+        { id: "CH-001", type: "Misbehavior", amount: "PKR 1,000", issueDate: "01-May-2026", dueDate: "15-May-2026", status: "pending" },
+        { id: "CH-002", type: "Overcrowded", amount: "PKR 500", issueDate: "10-Apr-2026", dueDate: "25-Apr-2026", status: "paid" },
+        { id: "CH-003", type: "Missed Stop", amount: "PKR 1,500", issueDate: "05-May-2026", dueDate: "20-May-2026", status: "pending" }
+    ];
+
+    function loadChallans(filter = 'all') {
+        const tbody = document.getElementById('challanBody');
+        tbody.innerHTML = '';
+        
+        let filtered = challans;
+        if (filter === 'pending') {
+            filtered = challans.filter(c => c.status === 'pending');
+        } else if (filter === 'paid') {
+            filtered = challans.filter(c => c.status === 'paid');
+        }
+        
+        filtered.forEach(c => {
+            const row = tbody.insertRow();
+            const statusClass = c.status === 'pending' ? 'status-pending' : 'status-paid';
+            const statusText = c.status === 'pending' ? 'UNPAID' : 'PAID';
+            
+            let actionBtn = '';
+            if (c.status === 'pending') {
+                actionBtn = `<button class="btn-pay" onclick="openPaymentModal('${c.id}', '${c.amount}', '${c.dueDate}')">Pay Now</button>`;
+            } else {
+                actionBtn = `<button class="btn-view" onclick="alert('Viewing receipt for ${c.id}')">View Receipt</button>`;
+            }
+            
+            row.innerHTML = `
+                <td>${c.id}</td>
+                <td>${c.type}</td>
+                <td>${c.amount}</td>
+                <td>${c.issueDate}</td>
+                <td>${c.dueDate}</td>
+                <td class="${statusClass}">${statusText}</td>
+                <td>${actionBtn}</td>
+            `;
+        });
+    }
+    
+    function filterChallans() {
+        const filter = document.getElementById('statusFilter').value;
+        loadChallans(filter);
+    }
+    
+    function openPaymentModal(id, amount, dueDate) {
+        document.getElementById('modalChallanId').innerText = id;
+        document.getElementById('modalAmount').innerText = amount;
+        document.getElementById('modalDueDate').innerText = dueDate;
+        document.getElementById('paymentModal').style.display = 'flex';
+    }
+    
+    function closePaymentModal() {
+        document.getElementById('paymentModal').style.display = 'none';
+    }
+    
+    function processPayment() {
+        alert('✅ Payment Successful!\n\nYour challan has been paid. A receipt has been sent to your email.');
+        closePaymentModal();
+        loadChallans('pending');
+    }
+    
+    loadChallans();
+</script>

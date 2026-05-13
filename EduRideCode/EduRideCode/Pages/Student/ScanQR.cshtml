@@ -1,0 +1,304 @@
+﻿@page
+@{
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Scan QR Code | EduRide";
+    ViewData["PageTitle"] = "Scan QR Code";
+    ViewData["PageSubtitle"] = "Scan bus or stop QR code to get real-time bus information";
+    ViewData["UserInitials"] = "ST";
+}
+
+<div class="scan-grid">
+    <!-- Left Column: QR Scanner -->
+    <div class="scan-card">
+        <h3><i class="fas fa-camera"></i> Scan QR Code</h3>
+        <p>Point your camera at the QR code on bus or bus stop</p>
+        
+        <div class="qr-scanner-area">
+            <i class="fas fa-qrcode"></i>
+            <p>Camera ready. Click "Start Scanner" to begin.</p>
+        </div>
+        
+        <button class="btn-scan" onclick="alert('📱 QR Scanner\n\nPoint camera at QR code on bus or bus stop.\n\nThis feature will be fully functional in the next phase.')">
+            <i class="fas fa-camera"></i> Start Scanner
+        </button>
+        <p class="hint">Make sure you have granted camera permission</p>
+    </div>
+
+    <!-- Right Column: Manual Entry -->
+    <div class="scan-card">
+        <h3><i class="fas fa-keyboard"></i> Manual Entry</h3>
+        <p>Enter Bus ID or Stop ID manually if QR is damaged</p>
+        
+        <div class="manual-input">
+            <input type="text" id="busId" placeholder="Enter Bus ID (e.g., BUS-101)" />
+            <button class="btn-scan" style="width: 100%; margin-top: 1rem;" onclick="showBusInfo()">
+                <i class="fas fa-search"></i> Get Information
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Bus Information Display (Hidden by default, shown after search) -->
+<div id="busInfoCard" class="bus-info-card" style="display: none;">
+    <div class="bus-info-header">
+        <h3><i class="fas fa-bus"></i> Bus Information</h3>
+    </div>
+    
+    <div class="bus-info-grid">
+        <div class="bus-info-item">
+            <div class="bus-info-number" id="busNumber">BUS-101</div>
+            <div class="bus-info-label">Bus Number</div>
+        </div>
+        <div class="bus-info-item">
+            <div class="bus-info-number" id="routeName">Main Campus Express</div>
+            <div class="bus-info-label">Route Name</div>
+        </div>
+        <div class="bus-info-item">
+            <div class="bus-info-number" id="driverName">Mr. Ahmed</div>
+            <div class="bus-info-label">Driver Name</div>
+        </div>
+    </div>
+
+    <div class="bus-info-grid">
+        <div class="bus-info-item">
+            <div class="bus-info-number" id="currentStop">Main Gate</div>
+            <div class="bus-info-label">Current Stop</div>
+        </div>
+        <div class="bus-info-item">
+            <div class="bus-info-number" id="nextStop">Engineering Block</div>
+            <div class="bus-info-label">Next Stop</div>
+        </div>
+        <div class="bus-info-item">
+            <div class="bus-info-number" id="eta">8 minutes</div>
+            <div class="bus-info-label">Estimated Arrival</div>
+        </div>
+    </div>
+
+    <!-- Occupancy Bar -->
+    <div class="occupancy-section">
+        <div class="occupancy-label">
+            <span>Occupancy Level</span>
+            <span id="occupancyPercent">65%</span>
+        </div>
+        <div class="occupancy-bar-bg">
+            <div class="occupancy-bar-fill" id="occupancyFill" style="width: 65%;"></div>
+        </div>
+    </div>
+
+    <!-- Status Message -->
+    <div id="statusMessage" class="status-message info">
+        <i class="fas fa-info-circle"></i> Bus is moderately crowded. Limited seats available.
+    </div>
+</div>
+
+<style>
+    .scan-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .scan-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        text-align: center;
+    }
+    .scan-card h3 {
+        color: #0A1E3F;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+    .scan-card h3 i {
+        color: #FFD700;
+    }
+    .scan-card p {
+        color: gray;
+        font-size: 0.85rem;
+        margin-bottom: 1rem;
+    }
+    .qr-scanner-area {
+        background: #f5f5f5;
+        border-radius: 15px;
+        padding: 2rem;
+        text-align: center;
+        border: 2px dashed #ccc;
+        margin-bottom: 1rem;
+    }
+    .qr-scanner-area i {
+        font-size: 4rem;
+        color: #aaa;
+        margin-bottom: 0.5rem;
+    }
+    .btn-scan {
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .btn-scan:hover {
+        background: #E6C200;
+        transform: scale(1.02);
+    }
+    .hint {
+        font-size: 0.7rem;
+        margin-top: 0.5rem;
+        color: gray;
+    }
+    .manual-input input {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        font-size: 1rem;
+    }
+    .manual-input input:focus {
+        outline: none;
+        border-color: #FFD700;
+    }
+    .bus-info-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+    .bus-info-header {
+        background: #0A1E3F;
+        color: white;
+        padding: 1rem 1.5rem;
+    }
+    .bus-info-header h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .bus-info-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        padding: 1.5rem;
+        border-bottom: 1px solid #eee;
+    }
+    .bus-info-item {
+        text-align: center;
+    }
+    .bus-info-number {
+        font-size: 1.25rem;
+        font-weight: bold;
+        color: #0A1E3F;
+    }
+    .bus-info-label {
+        font-size: 0.7rem;
+        color: gray;
+        margin-top: 0.25rem;
+    }
+    .occupancy-section {
+        padding: 1.5rem;
+        border-bottom: 1px solid #eee;
+    }
+    .occupancy-label {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+        font-size: 0.85rem;
+    }
+    .occupancy-bar-bg {
+        background: #e0e0e0;
+        border-radius: 10px;
+        height: 10px;
+        overflow: hidden;
+    }
+    .occupancy-bar-fill {
+        background: linear-gradient(90deg, #FFD700, #E6C200);
+        height: 100%;
+        border-radius: 10px;
+        transition: width 0.5s ease;
+    }
+    .status-message {
+        padding: 1rem 1.5rem;
+        text-align: center;
+        font-size: 0.85rem;
+    }
+    .status-message.warning {
+        background: #fee;
+        color: #e74c3c;
+    }
+    .status-message.info {
+        background: #fff3cd;
+        color: #f39c12;
+    }
+    .status-message.success {
+        background: #e8f5e9;
+        color: #27ae60;
+    }
+    @@media (max-width: 768px) {
+        .scan-grid {
+            grid-template-columns: 1fr;
+        }
+        .bus-info-grid {
+            grid-template-columns: 1fr;
+            gap: 0.5rem;
+        }
+    }
+</style>
+
+<script>
+    function showBusInfo() {
+        var busId = document.getElementById('busId').value;
+        
+        if (!busId) {
+            alert('Please enter a Bus ID');
+            return;
+        }
+        
+
+        if (busId.toUpperCase().includes('101')) {
+            document.getElementById('busNumber').innerText = busId.toUpperCase();
+            document.getElementById('routeName').innerText = 'Main Campus Express';
+            document.getElementById('driverName').innerText = 'Mr. Ahmed';
+            document.getElementById('currentStop').innerText = 'Main Gate';
+            document.getElementById('nextStop').innerText = 'Engineering Block';
+            document.getElementById('eta').innerText = '8 minutes';
+            document.getElementById('occupancyPercent').innerText = '65%';
+            document.getElementById('occupancyFill').style.width = '65%';
+            document.getElementById('statusMessage').className = 'status-message info';
+            document.getElementById('statusMessage').innerHTML = '<i class="fas fa-info-circle"></i> Bus is moderately crowded. Limited seats available.';
+        } 
+        else if (busId.toUpperCase().includes('102')) {
+            document.getElementById('busNumber').innerText = busId.toUpperCase();
+            document.getElementById('routeName').innerText = 'City Shuttle';
+            document.getElementById('driverName').innerText = 'Mr. Bilal';
+            document.getElementById('currentStop').innerText = 'City Station';
+            document.getElementById('nextStop').innerText = 'University Chowk';
+            document.getElementById('eta').innerText = '12 minutes';
+            document.getElementById('occupancyPercent').innerText = '85%';
+            document.getElementById('occupancyFill').style.width = '85%';
+            document.getElementById('statusMessage').className = 'status-message warning';
+            document.getElementById('statusMessage').innerHTML = '<i class="fas fa-exclamation-triangle"></i> Bus is overcrowded! Consider taking the next bus.';
+        }
+        else {
+            document.getElementById('busNumber').innerText = busId.toUpperCase();
+            document.getElementById('routeName').innerText = 'Route ' + busId;
+            document.getElementById('driverName').innerText = 'Driver Assigned';
+            document.getElementById('currentStop').innerText = 'Bus Stop';
+            document.getElementById('nextStop').innerText = 'Next Stop';
+            document.getElementById('eta').innerText = '5 minutes';
+            document.getElementById('occupancyPercent').innerText = '35%';
+            document.getElementById('occupancyFill').style.width = '35%';
+            document.getElementById('statusMessage').className = 'status-message success';
+            document.getElementById('statusMessage').innerHTML = '<i class="fas fa-smile"></i> Bus has available seats! You can board comfortably.';
+        }
+        
+        document.getElementById('busInfoCard').style.display = 'block';
+    }
+</script>

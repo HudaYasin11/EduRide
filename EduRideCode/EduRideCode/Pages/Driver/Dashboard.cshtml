@@ -1,146 +1,157 @@
 ﻿@page
-@model EduRideCode.Pages.Driver.DashboardModel
 @{
-	ViewData["Title"] = "Driver Dashboard";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Driver Dashboard | EduRide";
+    ViewData["PageTitle"] = "Welcome back, Driver";
+    ViewData["PageSubtitle"] = "Manage your daily transit operations";
+    ViewData["UserInitials"] = "DR";
 }
-<div class="top-bar">
-    <div class="greeting">
-        <h1>Welcome, @Model.DriverName</h1>
-        <p>Driver Dashboard - Manage your bus operations</p>
-    </div>
-    <div class="current-time">
-        <span>@DateTime.Now.ToString("dddd, MMMM dd, yyyy")</span>
-    </div>
-</div>
 
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-icon">🚌</div>
         <div class="stat-info">
-            <h3>@Model.AssignedBusNumber</h3>
-            <p>Assigned Bus</p>
+            <h3>TODAY'S ROUTE</h3>
+            <div class="stat-number">1</div>
+            <div class="stat-change"><i class="fas fa-route"></i> Route A</div>
         </div>
+        <div class="stat-icon"><i class="fas fa-map"></i></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon">📍</div>
         <div class="stat-info">
-            <h3>@Model.CurrentRoute</h3>
-            <p>Current Route</p>
+            <h3>TOTAL STOPS</h3>
+            <div class="stat-number">12</div>
+            <div class="stat-change"><i class="fas fa-check-circle"></i> 8 completed</div>
         </div>
+        <div class="stat-icon"><i class="fas fa-map-marker-alt"></i></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon">👥</div>
         <div class="stat-info">
-            <h3>@Model.CurrentOccupancy / @Model.MaxCapacity</h3>
-            <p>Students Onboard</p>
+            <h3>ON-TIME RATE</h3>
+            <div class="stat-number">87%</div>
+            <div class="stat-change"><i class="fas fa-arrow-up"></i> +5% this week</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-info">
+            <h3>CURRENT OCCUPANCY</h3>
+            <div class="stat-number">65%</div>
+            <div class="stat-change"><i class="fas fa-users"></i> 42/65 seats</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-bus"></i></div>
+    </div>
+</div>
+
+<div class="section-title">
+    <div class="bar"></div>
+    <h2>Driver Services</h2>
+</div>
+
+<div class="role-grid">
+    <!-- Mark Attendance -->
+    <div class="role-card" onclick="location.href='/Driver/MarkAttendance'">
+        <div class="role-header driver">
+            <h3><i class="fas fa-calendar-check"></i> Mark Attendance</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Digital attendance marking</li>
+                <li><i class="fas fa-check-circle"></i> Track work hours</li>
+                <li><i class="fas fa-check-circle"></i> View attendance history</li>
+            </ul>
+            <button class="role-btn">Mark Attendance →</button>
+        </div>
+    </div>
+
+    <!-- View Assigned Route -->
+    <div class="role-card" onclick="location.href='/Driver/AssignedRoute'">
+        <div class="role-header driver">
+            <h3><i class="fas fa-road"></i> View Assigned Route</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Route details & stops</li>
+                <li><i class="fas fa-check-circle"></i> Scheduled timings</li>
+                <li><i class="fas fa-check-circle"></i> Stop-by-stop navigation</li>
+            </ul>
+            <button class="role-btn">View Route →</button>
+        </div>
+    </div>
+
+    <!-- Update Occupancy -->
+    <div class="role-card" onclick="location.href='/Driver/UpdateOccupancy'">
+        <div class="role-header driver">
+            <h3><i class="fas fa-users"></i> Update Occupancy</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Real-time occupancy update</li>
+                <li><i class="fas fa-check-circle"></i> Stop-wise passenger count</li>
+                <li><i class="fas fa-check-circle"></i> Crowd management alerts</li>
+            </ul>
+            <button class="role-btn">Update Occupancy →</button>
+        </div>
+    </div>
+
+    <!-- Report Issue -->
+    <div class="role-card" onclick="location.href='/Driver/ReportIssue'">
+        <div class="role-header driver">
+            <h3><i class="fas fa-exclamation-triangle"></i> Report Issue</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Mechanical issues</li>
+                <li><i class="fas fa-check-circle"></i> Operational problems</li>
+                <li><i class="fas fa-check-circle"></i> Emergency reporting</li>
+            </ul>
+            <button class="role-btn">Report Issue →</button>
         </div>
     </div>
 </div>
 
-<div class="quick-actions-grid">
-    <div class="card shadow">
-        <div class="card-header" style="background: var(--uet-navy); color: white;">
-            <h3>Quick Actions</h3>
-        </div>
-        <div class="card-body">
-            <div class="action-buttons">
-                <a href="/Driver/MarkAttendance" class="action-btn">
-                    <span>✅</span> Mark Attendance
-                </a>
-                <a href="/Driver/AssignedRoute" class="action-btn">
-                    <span>🗺️</span> View Route
-                </a>
-                <a href="/Driver/UpdateOccupancy" class="action-btn">
-                    <span>👥</span> Update Occupancy
-                </a>
-                <a href="/Driver/ReportIssue" class="action-btn">
-                    <span>⚠️</span> Report Issue
-                </a>
-            </div>
-        </div>
-    </div>
-    
-    <div class="card shadow">
-        <div class="card-header" style="background: var(--uet-navy); color: white;">
-            <h3>Today's Schedule</h3>
-        </div>
-        <div class="card-body" style="overflow-y: auto; max-height: 300px;">
-            @if (Model.TodaySchedules.Any())
-            {
-                <table class="data-table">
-                    <thead>
-                        <tr><th>Time</th><th>Stop Name</th><th>Status</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var schedule in Model.TodaySchedules)
-                        {
-                            <tr>
-                                <td>@schedule.Time</td>
-                                <td>@schedule.StopName</td>
-                                <td>
-                                    @if (schedule.IsCompleted)
-                                    {
-                                        <span class="badge-completed">✓ Completed</span>
-                                    }
-                                    else if (schedule.IsUpcoming)
-                                    {
-                                        <span class="badge-upcoming">⏰ Upcoming</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge-current">🔴 Current</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-            else
-            {
-                <p class="text-muted">No schedule available for today.</p>
-            }
-        </div>
-    </div>
+<!-- Recent Activity Section -->
+<div class="section-title">
+    <div class="bar"></div>
+    <h2>Today's Schedule</h2>
+</div>
+
+<div class="schedule-card">
+    <table class="schedule-table">
+        <thead>
+            <tr><th>Stop No.</th><th>Stop Name</th><th>Scheduled Time</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>1</td><td>Main Campus</td><td>07:00 AM</td><td class="status-completed">✓ Completed</td></tr>
+            <tr><td>2</td><td>Engineering Block</td><td>07:15 AM</td><td class="status-completed">✓ Completed</td></tr>
+            <tr><td>3</td><td>Library</td><td>07:30 AM</td><td class="status-completed">✓ Completed</td></tr>
+            <tr><td>4</td><td>Hostel</td><td>07:45 AM</td><td class="status-current">● Current</td></tr>
+            <tr><td>5</td><td>City Station</td><td>08:00 AM</td><td class="status-pending">○ Pending</td></tr>
+            <tr><td>6</td><td>University Chowk</td><td>08:15 AM</td><td class="status-pending">○ Pending</td></tr>
+        </tbody>
+    </table>
 </div>
 
 <style>
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 20px;
-        margin-bottom: 30px;
-    }
-    .stat-card {
+    .schedule-card {
         background: white;
-        padding: 20px;
-        border-radius: 10px;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        display: flex;
-        align-items: center;
-        gap: 15px;
+        border-radius: 20px;
+        padding: 1.5rem;
+        overflow-x: auto;
     }
-    .stat-icon { font-size: 40px; }
-    .stat-info h3 { margin: 0; font-size: 24px; color: var(--uet-navy); }
-    .stat-info p { margin: 5px 0 0; color: #666; }
-    .quick-actions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px; }
-    .action-buttons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
-    .action-btn {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 15px;
+    .schedule-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .schedule-table th, .schedule-table td {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+    .schedule-table th {
         background: #f5f5f5;
-        border-radius: 8px;
-        text-decoration: none;
-        color: var(--uet-navy);
-        transition: all 0.3s;
+        font-weight: 600;
     }
-    .action-btn:hover { background: var(--uet-gold); color: white; transform: translateY(-2px); }
-    .data-table { width: 100%; border-collapse: collapse; }
-    .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
-    .badge-completed, .badge-upcoming, .badge-current { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
-    .badge-completed { background: #d4edda; color: #155724; }
-    .badge-upcoming { background: #e2e3e5; color: #383d41; }
-    .badge-current { background: #fff3cd; color: #856404; }
+    .status-completed { color: #27ae60; }
+    .status-current { color: #f39c12; font-weight: bold; }
+    .status-pending { color: #7f8c8d; }
 </style>

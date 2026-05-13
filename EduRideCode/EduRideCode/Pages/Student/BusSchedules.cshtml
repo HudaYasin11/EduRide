@@ -1,0 +1,210 @@
+﻿@page
+@{
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Bus Schedules | EduRide";
+    ViewData["PageTitle"] = "Bus Schedules";
+    ViewData["PageSubtitle"] = "View and filter bus timetables by route, day, and shift";
+    ViewData["UserInitials"] = "ST";
+}
+
+<!-- Filter Section -->
+<div class="schedule-filters">
+    <select id="routeFilter" class="filter-select">
+        <option value="">All Routes</option>
+        <option value="A">Route A - Main Campus Express</option>
+        <option value="B">Route B - City Shuttle</option>
+        <option value="C">Route C - Suburb Express</option>
+    </select>
+    
+    <select id="dayFilter" class="filter-select">
+        <option value="">Select Day</option>
+        <option value="Monday">Monday</option>
+        <option value="Tuesday">Tuesday</option>
+        <option value="Wednesday">Wednesday</option>
+        <option value="Thursday">Thursday</option>
+        <option value="Friday">Friday</option>
+        <option value="Saturday">Saturday</option>
+        <option value="Sunday">Sunday</option>
+    </select>
+    
+    <select id="shiftFilter" class="filter-select">
+        <option value="">Select Shift</option>
+        <option value="Morning">Morning (7:00 AM - 12:00 PM)</option>
+        <option value="Evening">Evening (1:00 PM - 8:00 PM)</option>
+    </select>
+    
+    <button class="btn-filter" onclick="filterSchedule()">Apply Filters</button>
+    <button class="btn-download" onclick="alert('Schedule PDF will be downloaded. This feature will be available in the next phase.')">
+        <i class="fas fa-download"></i> Download PDF
+    </button>
+</div>
+
+<!-- Schedule Table -->
+<div class="schedule-table-container">
+    <table class="schedule-table" id="scheduleTable">
+        <thead>
+            <tr><th>Route</th><th>Stop Name</th><th>Arrival Time</th><th>Departure Time</th><th>Shift</th><th>Day</th></tr>
+        </thead>
+        <tbody id="scheduleBody">
+            <!-- Data loaded by JavaScript -->
+        </tbody>
+    </table>
+</div>
+
+<!-- No Results Message -->
+<div id="noResults" class="no-results" style="display: none;">
+    <i class="fas fa-calendar-times"></i>
+    <p>No schedules found for the selected filters.</p>
+    <p class="hint">Try changing your filter criteria.</p>
+</div>
+
+<style>
+    .schedule-filters {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    .filter-select {
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        flex: 1;
+        min-width: 150px;
+        font-size: 0.9rem;
+    }
+    .btn-filter, .btn-download {
+        padding: 0.75rem 1.5rem;
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        border-radius: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .btn-filter:hover, .btn-download:hover {
+        background: #E6C200;
+        transform: scale(1.02);
+    }
+    .schedule-table-container {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        overflow-x: auto;
+    }
+    .schedule-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .schedule-table th, .schedule-table td {
+        padding: 0.75rem;
+        text-align: left;
+        border-bottom: 1px solid #eee;
+    }
+    .schedule-table th {
+        background: #0A1E3F;
+        color: white;
+        font-weight: 600;
+    }
+    .schedule-table tr:hover {
+        background: #f5f5f5;
+    }
+    .no-results {
+        text-align: center;
+        padding: 3rem;
+        background: white;
+        border-radius: 20px;
+    }
+    .no-results i {
+        font-size: 3rem;
+        color: #FFD700;
+        margin-bottom: 1rem;
+    }
+    .no-results p {
+        color: gray;
+    }
+    .route-badge {
+        background: #FFD700;
+        color: #0A1E3F;
+        padding: 0.2rem 0.5rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: bold;
+        display: inline-block;
+    }
+</style>
+
+<script>
+    // Mock schedule data
+    const schedules = [
+        { route: "A", routeName: "Route A", stop: "Main Campus", arrival: "07:00 AM", departure: "07:05 AM", shift: "Morning", day: "Monday" },
+        { route: "A", routeName: "Route A", stop: "Engineering Block", arrival: "07:15 AM", departure: "07:20 AM", shift: "Morning", day: "Monday" },
+        { route: "A", routeName: "Route A", stop: "Library", arrival: "07:30 AM", departure: "07:35 AM", shift: "Morning", day: "Monday" },
+        { route: "A", routeName: "Route A", stop: "Hostel", arrival: "07:45 AM", departure: "07:50 AM", shift: "Morning", day: "Monday" },
+        { route: "A", routeName: "Route A", stop: "Main Campus", arrival: "01:00 PM", departure: "01:05 PM", shift: "Evening", day: "Monday" },
+        { route: "A", routeName: "Route A", stop: "Engineering Block", arrival: "01:15 PM", departure: "01:20 PM", shift: "Evening", day: "Monday" },
+        { route: "B", routeName: "Route B", stop: "City Station", arrival: "08:00 AM", departure: "08:05 AM", shift: "Morning", day: "Monday" },
+        { route: "B", routeName: "Route B", stop: "University Chowk", arrival: "08:15 AM", departure: "08:20 AM", shift: "Morning", day: "Monday" },
+        { route: "B", routeName: "Route B", stop: "Main Campus", arrival: "08:30 AM", departure: "08:35 AM", shift: "Morning", day: "Monday" },
+        { route: "C", routeName: "Route C", stop: "Suburb Stop 1", arrival: "09:00 AM", departure: "09:05 AM", shift: "Morning", day: "Monday" },
+        { route: "C", routeName: "Route C", stop: "Suburb Stop 2", arrival: "09:20 AM", departure: "09:25 AM", shift: "Morning", day: "Monday" },
+        { route: "A", routeName: "Route A", stop: "Main Campus", arrival: "07:00 AM", departure: "07:05 AM", shift: "Morning", day: "Tuesday" },
+        { route: "A", routeName: "Route A", stop: "Engineering Block", arrival: "07:15 AM", departure: "07:20 AM", shift: "Morning", day: "Tuesday" },
+        { route: "B", routeName: "Route B", stop: "City Station", arrival: "08:00 AM", departure: "08:05 AM", shift: "Morning", day: "Tuesday" },
+    ];
+
+    function loadSchedule() {
+        const routeFilter = document.getElementById('routeFilter').value;
+        const dayFilter = document.getElementById('dayFilter').value;
+        const shiftFilter = document.getElementById('shiftFilter').value;
+        
+        let filtered = schedules;
+        
+        if (routeFilter) {
+            filtered = filtered.filter(s => s.route === routeFilter);
+        }
+        if (dayFilter) {
+            filtered = filtered.filter(s => s.day === dayFilter);
+        }
+        if (shiftFilter) {
+            filtered = filtered.filter(s => s.shift === shiftFilter);
+        }
+        
+        const tbody = document.getElementById('scheduleBody');
+        const noResults = document.getElementById('noResults');
+        const tableContainer = document.querySelector('.schedule-table-container');
+        
+        if (filtered.length === 0) {
+            tableContainer.style.display = 'none';
+            noResults.style.display = 'block';
+        } else {
+            tableContainer.style.display = 'block';
+            noResults.style.display = 'none';
+            
+            tbody.innerHTML = '';
+            filtered.forEach(s => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td><span class="route-badge">${s.routeName}</span></td>
+                    <td>${s.stop}</td>
+                    <td>${s.arrival}</td>
+                    <td>${s.departure}</td>
+                    <td>${s.shift}</td>
+                    <td>${s.day}</td>
+                `;
+            });
+        }
+    }
+    
+    function filterSchedule() {
+        loadSchedule();
+    }
+    
+    // Load all schedules on page load
+    loadSchedule();
+</script>
