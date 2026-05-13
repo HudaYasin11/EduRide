@@ -1,0 +1,114 @@
+﻿@page
+@model EduRideCode.Pages.Admin.ManageRoutesModel
+@{
+    ViewData["Title"] = "Manage Routes";
+    ViewData["PageTitle"] = "Manage Routes";
+    ViewData["PageSubtitle"] = "Add, edit, or merge bus routes";
+    ViewData["UserInitials"] = "AD";
+}
+
+<!-- Add/Edit Form -->
+<div class="form-card">
+    <h3>@(Model.IsEdit ? "Edit Route" : "Add New Route")</h3>
+    <form method="post">
+        <input type="hidden" name="IsEdit" value="@(Model.IsEdit ? "True" : "False")" />
+        <input type="hidden" name="EditId" value="@Model.EditId" />
+        
+        <div class="form-group">
+            <input type="text" name="RouteNumber" placeholder="Route Number" value="@Model.RouteNumber" required />
+        </div>
+        <div class="form-group">
+            <input type="text" name="RouteName" placeholder="Route Name" value="@Model.RouteName" required />
+        </div>
+        <div class="form-group">
+            <input type="text" name="BusNumber" placeholder="Bus Number" value="@Model.BusNumber" required />
+        </div>
+        <div class="form-group">
+            <input type="text" name="TotalTime" placeholder="Total Time (mins)" value="@Model.TotalTime" required />
+        </div>
+        <div class="form-group">
+            <input type="text" name="StopsCount" placeholder="Number of Stops" value="@Model.StopsCount" required />
+        </div>
+        <button type="submit" class="btn-submit">@(Model.IsEdit ? "Update Route" : "Add Route")</button>
+        @if (Model.IsEdit)
+        {
+            <a href="/Admin/ManageRoutes" class="btn-cancel">Cancel</a>
+        }
+    </form>
+</div>
+
+<!-- Merge Routes Section -->
+<div class="merge-card">
+    <h3>Merge Routes</h3>
+    <form method="post" asp-page-handler="Merge">
+        <div class="form-row">
+            <select name="MergeRoute1" class="form-select" required>
+                <option value="">-- Select First Route --</option>
+                @foreach (var r in Model.Routes)
+                {
+                    <option value="@r.RouteNumber">@r.RouteNumber - @r.RouteName</option>
+                }
+            </select>
+            <span style="margin: 0 10px;">+</span>
+            <select name="MergeRoute2" class="form-select" required>
+                <option value="">-- Select Second Route --</option>
+                @foreach (var r in Model.Routes)
+                {
+                    <option value="@r.RouteNumber">@r.RouteNumber - @r.RouteName</option>
+                }
+            </select>
+            <button type="submit" class="btn-merge">Merge Routes</button>
+        </div>
+    </form>
+    @if (TempData["MergeMessage"] != null)
+    {
+        <div class="success-message">@TempData["MergeMessage"]</div>
+    }
+</div>
+
+<!-- Route List Table -->
+<div class="table-card">
+    <h3>Route List</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Route Number</th>
+                <th>Route Name</th>
+                <th>Bus Number</th>
+                <th>Total Time</th>
+                <th>Stops</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var route in Model.Routes)
+            {
+                <tr>
+                    <td>@route.RouteNumber</td>
+                    <td>@route.RouteName</td>
+                    <td>@route.BusNumber</td>
+                    <td>@route.TotalTime mins</td>
+                    <td>@route.StopsCount</td>
+                    <td>
+                        <a href="/Admin/ManageRoutes?editId=@route.Id" class="btn-edit">Edit</a>
+                        <a href="/Admin/ManageRoutes?deleteId=@route.Id" class="btn-delete" onclick="return confirm('Delete this route?')">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<style>
+    .form-card, .merge-card, .table-card { background: white; border-radius: 20px; padding: 1.5rem; margin-bottom: 2rem; }
+    .form-group input { width: 100%; padding: 0.75rem; margin-bottom: 1rem; border: 2px solid #e0e0e0; border-radius: 12px; }
+    .form-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+    .form-select { flex: 1; padding: 0.75rem; border: 2px solid #e0e0e0; border-radius: 12px; }
+    .btn-submit, .btn-merge { background: #FFD700; color: #0A1E3F; border: none; padding: 0.75rem 1.5rem; border-radius: 12px; cursor: pointer; }
+    .btn-cancel { background: #e0e0e0; color: #666; padding: 0.75rem 1.5rem; border-radius: 12px; text-decoration: none; margin-left: 0.5rem; }
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th, .data-table td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #eee; }
+    .btn-edit { background: #FFD700; color: #0A1E3F; padding: 0.25rem 0.75rem; border-radius: 8px; text-decoration: none; margin-right: 0.5rem; }
+    .btn-delete { background: #e74c3c; color: white; padding: 0.25rem 0.75rem; border-radius: 8px; text-decoration: none; }
+    .success-message { background: #e8f5e9; color: #27ae60; padding: 0.75rem; border-radius: 10px; margin-top: 1rem; text-align: center; }
+</style>
