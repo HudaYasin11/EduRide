@@ -1,13 +1,13 @@
 ﻿@page
-@model EduRideGUI.Pages.IndexModel
+@model EduRideGUI.Pages.StudentDashboardModel
 @{
-    ViewData["Title"] = "Dashboard";
+    ViewData["Title"] = "Student Dashboard";
 }
 
 <div class="top-bar">
     <div class="greeting">
         <h1>Welcome back, @Model.UserName</h1>
-        <p>Manage your campus transit system efficiently</p>
+        <p>Access your student transit services</p>
     </div>
     <div class="top-bar-actions">
         <div class="date-time" id="dateTime"></div>
@@ -18,6 +18,7 @@
     </div>
 </div>
 
+<!-- Stats Grid (Same as your dashboard) -->
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-info">
@@ -56,58 +57,131 @@
     </div>
 </div>
 
+<!-- Student Features Section (Same style as Portal Access) -->
 <div class="section-title">
     <div class="bar"></div>
-    <h2>Portal Access</h2>
+    <h2>Student Services</h2>
 </div>
 
 <div class="role-grid">
+    <!-- Find Route -->
     <div class="role-card" onclick="window.location.href='/Student/RouteFinder'">
         <div class="role-header student">
-            <h3><i class="fas fa-graduation-cap"></i> Student Portal</h3>
+            <h3><i class="fas fa-route"></i> Find Route</h3>
         </div>
         <div class="role-body">
             <ul class="feature-list">
-                <li><i class="fas fa-check-circle"></i> Real-time bus tracking with ETA</li>
-                <li><i class="fas fa-check-circle"></i> QR code scanning for bus info</li>
-                <li><i class="fas fa-check-circle"></i> Schedule management & route finder</li>
-                <li><i class="fas fa-check-circle"></i> Submit complaints & view challans</li>
+                <li><i class="fas fa-check-circle"></i> Enter current location & destination</li>
+                <li><i class="fas fa-check-circle"></i> Get best route suggestions</li>
+                <li><i class="fas fa-check-circle"></i> View estimated travel time</li>
+                <li><i class="fas fa-check-circle"></i> See stop-by-stop details</li>
             </ul>
-            <button class="role-btn">Access Student Portal →</button>
+            <button class="role-btn">Find Route →</button>
         </div>
     </div>
     
-    <div class="role-card" onclick="window.location.href='/Driver/MarkAttendance'">
-        <div class="role-header driver">
-            <h3><i class="fas fa-truck"></i> Driver Portal</h3>
+    <!-- Scan QR Code -->
+    <div class="role-card" onclick="window.location.href='/Student/ScanQR'">
+        <div class="role-header student">
+            <h3><i class="fas fa-qrcode"></i> Scan QR Code</h3>
         </div>
         <div class="role-body">
             <ul class="feature-list">
-                <li><i class="fas fa-check-circle"></i> Digital attendance marking</li>
-                <li><i class="fas fa-check-circle"></i> View assigned routes & schedules</li>
-                <li><i class="fas fa-check-circle"></i> Update real-time bus occupancy</li>
-                <li><i class="fas fa-check-circle"></i> Report mechanical & operational issues</li>
+                <li><i class="fas fa-check-circle"></i> Scan bus QR for route information</li>
+                <li><i class="fas fa-check-circle"></i> Check real-time occupancy level</li>
+                <li><i class="fas fa-check-circle"></i> Get arrival time updates</li>
+                <li><i class="fas fa-check-circle"></i> Manual entry if QR is damaged</li>
             </ul>
-            <button class="role-btn">Access Driver Portal →</button>
+            <button class="role-btn">Scan QR →</button>
         </div>
     </div>
     
-    <div class="role-card" onclick="window.location.href='/Admin/ManageBuses'">
-        <div class="role-header admin">
-            <h3><i class="fas fa-user-shield"></i> Admin Portal</h3>
+    <!-- View Bus Schedules -->
+    <div class="role-card" onclick="window.location.href='/Student/BusSchedules'">
+        <div class="role-header student">
+            <h3><i class="fas fa-calendar-alt"></i> View Schedules</h3>
         </div>
         <div class="role-body">
             <ul class="feature-list">
-                <li><i class="fas fa-check-circle"></i> Complete bus & route management</li>
-                <li><i class="fas fa-check-circle"></i> Route merging & optimization</li>
-                <li><i class="fas fa-check-circle"></i> Driver payroll & salary management</li>
-                <li><i class="fas fa-check-circle"></i> Advanced analytics & reports</li>
+                <li><i class="fas fa-check-circle"></i> Filter by route, day & shift</li>
+                <li><i class="fas fa-check-circle"></i> Morning & evening schedules</li>
+                <li><i class="fas fa-check-circle"></i> Download timetable as PDF</li>
+                <li><i class="fas fa-check-circle"></i> See updated merge route schedules</li>
             </ul>
-            <button class="role-btn">Access Admin Portal →</button>
+            <button class="role-btn">View Schedules →</button>
         </div>
     </div>
 </div>
 
+<div class="role-grid" style="margin-top: 1.5rem;">
+    <!-- Track Live Bus (ETA) -->
+    <div class="role-card" onclick="window.location.href='/Student/TrackETA'">
+        <div class="role-header student">
+            <h3><i class="fas fa-map-marker-alt"></i> Track Live Bus</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Real-time bus location tracking</li>
+                <li><i class="fas fa-check-circle"></i> Accurate ETA calculation</li>
+                <li><i class="fas fa-check-circle"></i> Stop-by-stop arrival times</li>
+                <li><i class="fas fa-check-circle"></i> Live status updates</li>
+            </ul>
+            <button class="role-btn">Track ETA →</button>
+        </div>
+    </div>
+    
+    <!-- View Merge Alerts -->
+    <div class="role-card" onclick="window.location.href='/Student/MergeAlerts'">
+        <div class="role-header student">
+            <h3><i class="fas fa-bell"></i> Merge Alerts</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Instant route merge notifications</li>
+                <li><i class="fas fa-check-circle"></i> Updated schedule information</li>
+                <li><i class="fas fa-check-circle"></i> Alternative route suggestions</li>
+                <li><i class="fas fa-check-circle"></i> Effective date of changes</li>
+            </ul>
+            <button class="role-btn">View Alerts →</button>
+        </div>
+    </div>
+    
+    <!-- Submit Complaint -->
+    <div class="role-card" onclick="window.location.href='/Student/SubmitComplaint'">
+        <div class="role-header student">
+            <h3><i class="fas fa-exclamation-triangle"></i> Submit Complaint</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Report bus late or overcrowded</li>
+                <li><i class="fas fa-check-circle"></i> Driver behavior issues</li>
+                <li><i class="fas fa-check-circle"></i> Missed stops or route issues</li>
+                <li><i class="fas fa-check-circle"></i> Track complaint status</li>
+            </ul>
+            <button class="role-btn">Submit Complaint →</button>
+        </div>
+    </div>
+</div>
+
+<div class="role-grid" style="margin-top: 1.5rem;">
+    <!-- View Challan -->
+    <div class="role-card" onclick="window.location.href='/Student/ViewChallan'">
+        <div class="role-header student">
+            <h3><i class="fas fa-receipt"></i> View Challan</h3>
+        </div>
+        <div class="role-body">
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> View all issued fines</li>
+                <li><i class="fas fa-check-circle"></i> Pending & paid challans</li>
+                <li><i class="fas fa-check-circle"></i> Payment status tracking</li>
+                <li><i class="fas fa-check-circle"></i> Online payment option</li>
+            </ul>
+            <button class="role-btn">View Challan →</button>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Section (Same as your dashboard) -->
 <div class="section-title">
     <div class="bar"></div>
     <h2>Analytics & Insights</h2>
@@ -130,6 +204,15 @@
 
 @section Scripts {
     <script>
+        // Live Date & Time
+        function updateDateTime() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            document.getElementById('dateTime').innerHTML = now.toLocaleDateString('en-US', options);
+        }
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+
         // Occupancy Chart
         const ctx1 = document.getElementById('occupancyChart').getContext('2d');
         new Chart(ctx1, {

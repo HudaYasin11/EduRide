@@ -1,0 +1,47 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace EduRideGUI.Pages
+{
+public class LoginModel : PageModel
+{
+[BindProperty]
+public string Email { get; set; }
+
+[BindProperty]
+public string Password { get; set; }
+
+[BindProperty]
+public string Role { get; set; }
+
+public string ErrorMessage { get; set; }
+
+public void OnGet()
+{
+}
+
+public IActionResult OnPost()
+{
+if (string.IsNullOrEmpty(Email) || string.IsNullOrEmpty(Password))
+{
+ErrorMessage = "Please enter email and password";
+return Page();
+}
+
+// Demo validation
+if (Role == "student" && Email == "student@uet.edu.pk" && Password == "123")
+{
+// Pass user info via URL query string (temporary!)
+return RedirectToPage("/StudentDashboard", new {
+userName = "Student User",
+userInitials = "SU"
+});
+}
+else
+{
+ErrorMessage = "Invalid email, password, or role";
+return Page();
+}
+}
+}
+}

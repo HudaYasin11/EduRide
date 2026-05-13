@@ -12,7 +12,6 @@
     <Folder Include="Pages\Driver\" />
     <Folder Include="Pages\Admin\" />
     <Folder Include="Pages\Account\" />
-    <Folder Include="Pages\Student\" />
   </ItemGroup>
 
 </Project>
