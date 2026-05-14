@@ -1,0 +1,267 @@
+﻿@page
+@model EduRideCode.Pages.Admin.ManageDriversModel
+@{
+    ViewData["Title"] = "Manage Drivers";
+    ViewData["PageTitle"] = "Manage Drivers";
+    ViewData["PageSubtitle"] = "Add, edit, or remove drivers from the system";
+    ViewData["UserInitials"] = "AD";
+}
+
+<!-- Add/Edit Driver Form -->
+<div class="form-card">
+    <h3>@(Model.IsEdit ? "Edit Driver" : "Add New Driver")</h3>
+    <form method="post">
+        <input type="hidden" name="IsEdit" value="@(Model.IsEdit ? "True" : "False")" />
+        <input type="hidden" name="EditId" value="@Model.EditId" />
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" name="DriverName" placeholder="Driver Full Name" value="@Model.DriverName" required />
+            </div>
+            <div class="form-group">
+                <label>Age</label>
+                <input type="number" name="DriverAge" placeholder="Age" value="@Model.DriverAge" required />
+            </div>
+            <div class="form-group">
+                <label>License Number</label>
+                <input type="text" name="LicenseNumber" placeholder="License Number" value="@Model.LicenseNumber" required />
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Phone Number</label>
+                <input type="text" name="PhoneNumber" placeholder="Phone Number" value="@Model.PhoneNumber" required />
+            </div>
+            <div class="form-group">
+                <label>Address</label>
+                <input type="text" name="DriverAddress" placeholder="Address" value="@Model.DriverAddress" required />
+            </div>
+            <div class="form-group">
+                <label>Assigned Bus</label>
+                <input type="text" name="AssignedBus" placeholder="Assigned Bus Number" value="@Model.AssignedBus" required />
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Experience (Years)</label>
+                <input type="number" name="Experience" placeholder="Years of Experience" value="@Model.Experience" required />
+            </div>
+            <div class="form-group">
+                <label>Salary (PKR)</label>
+                <input type="number" name="Salary" placeholder="Monthly Salary" value="@Model.Salary" required />
+            </div>
+            <div class="form-group">
+                <label>Status</label>
+                <select name="Status" class="form-select">
+                    <option value="Active" selected="@(Model.Status == "Active")">Active</option>
+                    <option value="Inactive" selected="@(Model.Status == "Inactive")">Inactive</option>
+                    <option value="On Leave" selected="@(Model.Status == "On Leave")">On Leave</option>
+                </select>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-submit">@(Model.IsEdit ? "Update Driver" : "Add Driver")</button>
+        @if (Model.IsEdit)
+        {
+            <a href="/Admin/ManageDrivers" class="btn-cancel">Cancel</a>
+        }
+    </form>
+</div>
+
+<!-- Driver List Table -->
+<div class="table-card">
+    <h3>Driver List</h3>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>License</th>
+                    <th>Phone</th>
+                    <th>Address</th>
+                    <th>Assigned Bus</th>
+                    <th>Experience</th>
+                    <th>Salary</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var driver in Model.Drivers)
+                {
+                    <tr>
+                        <td>@driver.Id</td>
+                        <td>@driver.Name</td>
+                        <td>@driver.Age</td>
+                        <td>@driver.LicenseNumber</td>
+                        <td>@driver.PhoneNumber</td>
+                        <td>@driver.Address</td>
+                        <td>@driver.AssignedBus</td>
+                        <td>@driver.Experience years</td>
+                        <td>₨ @driver.Salary.ToString("N0")</td>
+                        <td class="@(driver.Status == "Active" ? "status-active" : (driver.Status == "Inactive" ? "status-inactive" : "status-leave"))">
+                            @driver.Status
+                        </td>
+                        <td class="action-buttons">
+                            <a href="/Admin/ManageDrivers?editId=@driver.Id" class="btn-edit">Edit</a>
+                            <a href="/Admin/ManageDrivers?deleteId=@driver.Id" class="btn-delete" onclick="return confirm('Delete this driver?')">Delete</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .form-card, .table-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 0;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #0A1E3F;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-family: inherit;
+        }
+
+            .form-group input:focus,
+            .form-group select:focus {
+                outline: none;
+                border-color: #FFD700;
+            }
+
+    .btn-submit {
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
+        margin-top: 0.5rem;
+    }
+
+        .btn-submit:hover {
+            background: #E6C200;
+            transform: scale(1.02);
+        }
+
+    .btn-cancel {
+        background: #e0e0e0;
+        color: #666;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        text-decoration: none;
+        margin-left: 0.5rem;
+        display: inline-block;
+    }
+
+    .table-responsive {
+        overflow-x: auto;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1000px;
+    }
+
+        .data-table th,
+        .data-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #0A1E3F;
+        }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .btn-edit {
+        background: #FFD700;
+        color: #0A1E3F;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 0.8rem;
+    }
+
+        .btn-edit:hover {
+            background: #E6C200;
+        }
+
+    .btn-delete {
+        background: #e74c3c;
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 0.8rem;
+    }
+
+        .btn-delete:hover {
+            background: #c0392b;
+        }
+
+    .status-active {
+        color: #27ae60;
+        font-weight: 600;
+    }
+
+    .status-inactive {
+        color: #e74c3c;
+        font-weight: 600;
+    }
+
+    .status-leave {
+        color: #f39c12;
+        font-weight: 600;
+    }
+
+    @@media (max-width: 768px) {
+        .form-row {
+            grid-template-columns: 1fr;
+            gap: 0;
+        }
+    }
+</style>

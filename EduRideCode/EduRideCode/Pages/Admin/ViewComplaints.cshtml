@@ -1,0 +1,382 @@
+﻿@page
+@model EduRideCode.Pages.Admin.ViewComplaintsModel
+@{
+    ViewData["Title"] = "View Complaints";
+    ViewData["PageTitle"] = "View Complaints";
+    ViewData["PageSubtitle"] = "Review and respond to student/driver complaints";
+    ViewData["UserInitials"] = "AD";
+}
+
+<!-- Filter Section -->
+<div class="filter-card">
+    <form method="get">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>Filter by Status</label>
+                <select name="status" class="filter-select">
+                    <option value="">All</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Filter by Type</label>
+                <select name="type" class="filter-select">
+                    <option value="">All Types</option>
+                    <option value="Bus Late">Bus Late</option>
+                    <option value="Overcrowded">Overcrowded</option>
+                    <option value="Driver Behavior">Driver Behavior</option>
+                    <option value="Missed Stop">Missed Stop</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn-filter">Apply Filter</button>
+                <a href="/Admin/ViewComplaints" class="btn-reset">Reset</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Complaints List Table -->
+<div class="table-card">
+    <h3>Complaints List</h3>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Student Name</th>
+                    <th>Route</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                    <th>Submitted Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var complaint in Model.Complaints)
+                {
+                    <tr>
+                        <td>@complaint.Id</td>
+                        <td>@complaint.StudentName</td>
+                        <td>@complaint.Route</td>
+                        <td>@complaint.Type</td>
+                        <td class="desc-cell">@complaint.Description</td>
+                        <td class="@(complaint.Status == "Resolved" ? "status-resolved" : "status-pending")">
+                            @complaint.Status
+                        </td>
+                        <td>@complaint.SubmittedDate</td>
+                        <td class="action-buttons">
+                            <button type="button" class="btn-view" onclick="viewComplaint(@complaint.Id)">View Details</button>
+                            @if (complaint.Status != "Resolved")
+                            {
+                                <a href="/Admin/ViewComplaints?resolveId=@complaint.Id" class="btn-resolve" onclick="return confirm('Mark this complaint as resolved?')">Resolve</a>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Complaint Details Modal -->
+<div id="complaintModal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-comment-dots"></i> Complaint Details</h3>
+            <span class="close" onclick="closeModal()">&times;</span>
+        </div>
+        <div class="modal-body">
+            <div class="detail-row">
+                <div class="detail-label">Complaint ID:</div>
+                <div class="detail-value" id="detailId"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Student Name:</div>
+                <div class="detail-value" id="detailStudent"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Route:</div>
+                <div class="detail-value" id="detailRoute"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Complaint Type:</div>
+                <div class="detail-value" id="detailType"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Description:</div>
+                <div class="detail-value" id="detailDesc"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Status:</div>
+                <div class="detail-value" id="detailStatus"></div>
+            </div>
+            <div class="detail-row">
+                <div class="detail-label">Submitted Date:</div>
+                <div class="detail-value" id="detailDate"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-close" onclick="closeModal()">Close</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .filter-card, .table-card { background: white; border-radius: 20px; padding: 1.5rem; margin-bottom: 2rem; }
+    
+    .filter-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        align-items: end;
+    }
+    
+    .filter-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #0A1E3F;
+        font-weight: 500;
+        font-size: 0.85rem;
+    }
+    
+    .filter-select {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        font-family: inherit;
+    }
+    
+    .btn-filter {
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
+        margin-right: 0.5rem;
+    }
+    
+    .btn-reset {
+        background: #e0e0e0;
+        color: #666;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        text-decoration: none;
+        display: inline-block;
+    }
+    
+    .table-responsive {
+        overflow-x: auto;
+    }
+    
+    .data-table { 
+        width: 100%; 
+        border-collapse: collapse; 
+        min-width: 900px;
+    }
+    
+    .data-table th, 
+    .data-table td { 
+        padding: 0.75rem; 
+        text-align: left; 
+        border-bottom: 1px solid #eee; 
+    }
+    
+    .data-table th {
+        background: #f5f5f5;
+        font-weight: 600;
+        color: #0A1E3F;
+    }
+    
+    .desc-cell {
+        max-width: 250px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    
+    .btn-view { 
+        background: #3498db; 
+        color: white; 
+        padding: 0.25rem 0.75rem; 
+        border-radius: 8px; 
+        border: none;
+        cursor: pointer;
+        font-size: 0.8rem;
+    }
+    
+    .btn-view:hover {
+        background: #2980b9;
+    }
+    
+    .btn-resolve { 
+        background: #27ae60; 
+        color: white; 
+        padding: 0.25rem 0.75rem; 
+        border-radius: 8px; 
+        text-decoration: none; 
+        display: inline-block;
+        font-size: 0.8rem;
+    }
+    
+    .btn-resolve:hover {
+        background: #219a52;
+    }
+    
+    .status-resolved { 
+        color: #27ae60; 
+        font-weight: 600; 
+    }
+    
+    .status-pending { 
+        color: #e74c3c; 
+        font-weight: 600; 
+    }
+    
+    /* Modal Styles */
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+    }
+    
+    .modal-content {
+        background: white;
+        border-radius: 20px;
+        width: 90%;
+        max-width: 500px;
+        animation: slideIn 0.3s ease;
+    }
+    
+    @@keyframes slideIn {
+        from { transform: translateY(-50px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+    }
+    
+    .modal-header {
+        padding: 1rem 1.5rem;
+        background: #0A1E3F;
+        color: white;
+        border-radius: 20px 20px 0 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .modal-header h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .close {
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: white;
+    }
+    
+    .close:hover {
+        color: #FFD700;
+    }
+    
+    .modal-body {
+        padding: 1.5rem;
+    }
+    
+    .detail-row {
+        display: flex;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .detail-label {
+        width: 35%;
+        font-weight: 600;
+        color: #0A1E3F;
+    }
+    
+    .detail-value {
+        width: 65%;
+        color: #555;
+        word-break: break-word;
+    }
+    
+    .modal-footer {
+        padding: 1rem 1.5rem;
+        text-align: right;
+        border-top: 1px solid #eee;
+    }
+    
+    .btn-close {
+        background: #e0e0e0;
+        border: none;
+        padding: 0.5rem 1.5rem;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    
+    @@media (max-width: 768px) {
+        .filter-row {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    // Real-time date and time
+    function updateDateTime() {
+        const now = new Date();
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+        const elem = document.getElementById('dateTime');
+        if (elem) elem.innerHTML = now.toLocaleDateString('en-US', options);
+    }
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+
+    var complaints = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Complaints))
+
+    function viewComplaint(id) {
+        var complaint = complaints.find(c => c.Id == id);
+        if (complaint) {
+            document.getElementById('detailId').innerText = complaint.Id;
+            document.getElementById('detailStudent').innerText = complaint.StudentName;
+            document.getElementById('detailRoute').innerText = complaint.Route;
+            document.getElementById('detailType').innerText = complaint.Type;
+            document.getElementById('detailDesc').innerText = complaint.Description;
+            document.getElementById('detailStatus').innerHTML = complaint.Status;
+            document.getElementById('detailDate').innerText = complaint.SubmittedDate;
+            document.getElementById('complaintModal').style.display = 'flex';
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('complaintModal').style.display = 'none';
+    }
+
+    
+    window.onclick = function(event) {
+        const modal = document.getElementById('complaintModal');
+        if (event.target === modal) closeModal();
+    }
+</script>

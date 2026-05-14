@@ -1,0 +1,463 @@
+﻿@page
+@model EduRideCode.Pages.Admin.AnalyticsModel
+@{
+    ViewData["Title"] = "Analytics & Reports";
+    ViewData["PageTitle"] = "Analytics Dashboard";
+    ViewData["PageSubtitle"] = "View insights and reports about your transit system";
+    ViewData["UserInitials"] = "AD";
+}
+
+<!-- Date Range Filter -->
+<div class="filter-card">
+    <form method="get" class="filter-form">
+        <div class="filter-row">
+            <div class="filter-group">
+                <label>Start Date</label>
+                <input type="date" name="startDate" value="@Model.StartDate" class="filter-input" />
+            </div>
+            <div class="filter-group">
+                <label>End Date</label>
+                <input type="date" name="endDate" value="@Model.EndDate" class="filter-input" />
+            </div>
+            <div class="filter-group">
+                <label>&nbsp;</label>
+                <button type="submit" class="btn-filter">Apply Filter</button>
+                <a href="/Admin/Analytics" class="btn-reset">Reset</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Summary Cards -->
+<div class="summary-grid">
+    <div class="summary-card">
+        <div class="summary-icon"><i class="fas fa-bus"></i></div>
+        <div class="summary-info">
+            <div class="summary-number">@Model.TotalBuses</div>
+            <div class="summary-label">Total Buses</div>
+        </div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-icon"><i class="fas fa-road"></i></div>
+        <div class="summary-info">
+            <div class="summary-number">@Model.TotalRoutes</div>
+            <div class="summary-label">Active Routes</div>
+        </div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-icon"><i class="fas fa-users"></i></div>
+        <div class="summary-info">
+            <div class="summary-number">@Model.TotalRiders</div>
+            <div class="summary-label">Total Riders (Period)</div>
+        </div>
+    </div>
+    <div class="summary-card">
+        <div class="summary-icon"><i class="fas fa-clock"></i></div>
+        <div class="summary-info">
+            <div class="summary-number">@Model.OnTimeRate%</div>
+            <div class="summary-label">On-Time Performance</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="charts-grid">
+    <div class="chart-card">
+        <h4><i class="fas fa-chart-line"></i> Daily Occupancy Trends</h4>
+        <canvas id="occupancyChart" style="max-height: 300px; width: 100%;"></canvas>
+    </div>
+    <div class="chart-card">
+        <h4><i class="fas fa-chart-pie"></i> Route Distribution</h4>
+        <canvas id="routeChart" style="max-height: 300px; width: 100%;"></canvas>
+    </div>
+</div>
+
+<div class="charts-grid">
+    <div class="chart-card">
+        <h4><i class="fas fa-chart-bar"></i> Bus Occupancy Comparison</h4>
+        <canvas id="busOccupancyChart" style="max-height: 300px; width: 100%;"></canvas>
+    </div>
+    <div class="chart-card">
+        <h4><i class="fas fa-chart-line"></i> Weekly Performance Trends</h4>
+        <canvas id="weeklyTrendsChart" style="max-height: 300px; width: 100%;"></canvas>
+    </div>
+</div>
+
+<!-- Additional Stats -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-info">
+            <h3>AVERAGE OCCUPANCY</h3>
+            <div class="stat-number">@Model.AvgOccupancy%</div>
+            <div class="stat-change">across all routes</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-chart-simple"></i></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-info">
+            <h3>PEAK HOUR</h3>
+            <div class="stat-number">@Model.PeakHour</div>
+            <div class="stat-change">highest ridership</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-info">
+            <h3>MOST ACTIVE ROUTE</h3>
+            <div class="stat-number">@Model.MostActiveRoute</div>
+            <div class="stat-change">@Model.MostActiveRouteRiders riders/day</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-info">
+            <h3>COMPLAINTS RESOLVED</h3>
+            <div class="stat-number">@Model.ComplaintResolution%</div>
+            <div class="stat-change">resolution rate</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+    </div>
+</div>
+
+<!-- Export Reports -->
+<div class="export-card">
+    <h3><i class="fas fa-download"></i> Export Reports</h3>
+    <div class="export-buttons">
+        <a href="/Admin/Analytics?export=pdf" class="btn-export pdf">
+            <i class="fas fa-file-pdf"></i> Export as PDF
+        </a>
+        <a href="/Admin/Analytics?export=excel" class="btn-export excel">
+            <i class="fas fa-file-excel"></i> Export as Excel
+        </a>
+        <button class="btn-export print" onclick="window.print()">
+            <i class="fas fa-print"></i> Print Report
+        </button>
+    </div>
+</div>
+
+<style>
+    .filter-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .filter-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        align-items: end;
+    }
+
+    .filter-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #0A1E3F;
+        font-weight: 500;
+        font-size: 0.85rem;
+    }
+
+    .filter-input {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        font-family: inherit;
+    }
+
+    .btn-filter {
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
+        margin-right: 0.5rem;
+    }
+
+    .btn-reset {
+        background: #e0e0e0;
+        color: #666;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        text-decoration: none;
+        display: inline-block;
+    }
+
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .summary-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    .summary-icon {
+        width: 55px;
+        height: 55px;
+        background: rgba(255,215,0,0.1);
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+        .summary-icon i {
+            font-size: 1.8rem;
+            color: #FFD700;
+        }
+
+    .summary-number {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #0A1E3F;
+    }
+
+    .summary-label {
+        font-size: 0.75rem;
+        color: gray;
+    }
+
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .chart-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+        .chart-card h4 {
+            color: #0A1E3F;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .stat-number {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #0A1E3F;
+    }
+
+    .stat-icon i {
+        font-size: 2rem;
+        color: #FFD700;
+    }
+
+    .export-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        text-align: center;
+    }
+
+        .export-card h3 {
+            color: #0A1E3F;
+            margin-bottom: 1rem;
+        }
+
+    .export-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-export {
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        text-decoration: none;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+        .btn-export.pdf {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-export.excel {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-export.print {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-export:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+
+    @@media (max-width: 768px) {
+        .summary-grid, .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .charts-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .filter-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media print {
+        .sidebar, .top-bar-actions, .filter-card, .export-card {
+            display: none;
+        }
+
+        .main-content {
+            margin-left: 0;
+            padding: 0;
+        }
+
+        .chart-card, .summary-card, .stat-card {
+            break-inside: avoid;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Wait for page to load
+        document.addEventListener('DOMContentLoaded', function() {
+
+        // 1. Occupancy Chart
+        const ctx1 = document.getElementById('occupancyChart');
+        if(ctx1) {
+        new Chart(ctx1, {
+        type: 'line',
+        data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: [{
+        label: 'Average Occupancy (%)',
+        data: [65, 72, 78, 82, 88, 45, 30],
+        borderColor: '#FFD700',
+        backgroundColor: 'rgba(255,215,0,0.05)',
+        borderWidth: 2,
+        tension: 0.4,
+        fill: true
+        }]
+        },
+        options: { responsive: true, maintainAspectRatio: true }
+        });
+        }
+
+        // 2. Route Distribution Chart
+        const ctx2 = document.getElementById('routeChart');
+        if(ctx2) {
+        new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+        labels: ['Route A', 'Route B', 'Route C', 'Route D'],
+        datasets: [{
+        data: [35, 28, 22, 15],
+        backgroundColor: ['#FFD700', '#1A3A6B', '#0F2B4C', '#E6C200']
+        }]
+        },
+        options: { responsive: true, maintainAspectRatio: true }
+        });
+        }
+
+        // 3. Bus Occupancy Chart
+        const ctx3 = document.getElementById('busOccupancyChart');
+        if(ctx3) {
+        new Chart(ctx3, {
+        type: 'bar',
+        data: {
+        labels: ['BUS-101', 'BUS-102', 'BUS-103', 'BUS-104', 'BUS-105'],
+        datasets: [{
+        label: 'Occupancy (%)',
+        data: [85, 72, 68, 55, 42],
+        backgroundColor: '#FFD700',
+        borderRadius: 8
+        }]
+        },
+        options: { responsive: true, maintainAspectRatio: true }
+        });
+        }
+
+        // 4. Weekly Trends Chart
+        const ctx4 = document.getElementById('weeklyTrendsChart');
+        if(ctx4) {
+        new Chart(ctx4, {
+        type: 'line',
+        data: {
+        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+        datasets: [
+        {
+        label: 'Ridership',
+        data: [12500, 13200, 14800, 15420],
+        borderColor: '#FFD700',
+        backgroundColor: 'rgba(255,215,0,0.05)',
+        borderWidth: 2,
+        fill: true,
+        yAxisID: 'y'
+        },
+        {
+        label: 'On-Time Rate (%)',
+        data: [92, 94, 95, 96],
+        borderColor: '#27ae60',
+        borderWidth: 2,
+        fill: false,
+        yAxisID: 'y1'
+        }
+        ]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        scales: {
+        y: { title: { display: true, text: 'Ridership' } },
+        y1: { position: 'right', title: { display: true, text: 'On-Time Rate (%)' } }
+        }
+        }
+        });
+        }
+        });
+    </script>
+}
