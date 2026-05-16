@@ -6,10 +6,10 @@
         public string RouteNumber { get; set; }
         public string RouteName { get; set; }
         public int BusId { get; set; }
-        public string Shift { get; set; }  // Morning, Evening
+        public string Shift { get; set; } 
         public int TotalTime { get; set; }
         public int NumberOfStops { get; set; }
-        public string Status { get; set; }  // Active, Merged
+        public string Status { get; set; } 
         public DateTime? MergedDate { get; set; }
 
         public List<RouteStop> Stops { get; set; }

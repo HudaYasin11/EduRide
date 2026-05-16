@@ -7,7 +7,7 @@
         public string BusNumber { get; set; }
         public int Capacity { get; set; }
         public int CurrentOccupancy { get; set; }
-        public string Status { get; set; }  // Active, Maintenance, Inactive
+        public string Status { get; set; }  
         public int DriverId { get; set; }
         public int RouteId { get; set; }
         public int TotalRouteTime { get; set; }
