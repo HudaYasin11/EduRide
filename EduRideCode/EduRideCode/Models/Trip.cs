@@ -1,4 +1,7 @@
-﻿namespace EduRideCode.Models
+﻿using Org.BouncyCastle.Asn1.Mozilla;
+using System.Runtime.Intrinsics.X86;
+
+namespace EduRideCode.Models
 {
     public class Trip
     {
@@ -16,10 +19,10 @@
         public string NextStop { get; set; }
         public int ETAMinutes { get; set; }
         public string Status { get; set; } 
-
         public Bus Bus { get; set; }
         public Route Route { get; set; }
         public Driver Driver { get; set; }
+        public int Speed { get; set; }
 
         public Trip()
         {

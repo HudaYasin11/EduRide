@@ -2,14 +2,14 @@
 using EduRideCode.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace EduRideCode.Services
+namespace EduRideCode
 {
-    public class DatabaseService
+    public class DBHelper
     {
         private readonly EduRideDbContext _context;  // ← Uses DbContext
         private readonly IAppLogger _logger;
 
-        public DatabaseService(EduRideDbContext context, IAppLogger logger)
+        public DBHelper(EduRideDbContext context, IAppLogger logger)
         {
             _context = context;
             _logger = logger;
