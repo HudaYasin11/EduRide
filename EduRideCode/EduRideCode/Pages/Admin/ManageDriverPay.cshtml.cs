@@ -1,15 +1,28 @@
+using EduRideCode.BL.Logging;
+using EduRideCode.Models;
+using EduRideCode.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using Microsoft.EntityFrameworkCore;
 
 namespace EduRideCode.Pages.Admin
 {
     public class ManagePayModel : PageModel
     {
-        public List<DriverInfo> Drivers { get; set; } = new();
-        public List<SalaryRecord> Salaries { get; set; } = new();
+        private readonly EduRideDbContext _context;
+        private readonly IAppLogger _logger;
+        private readonly SalaryCalculator _salaryCalculator;
+
+        public ManagePayModel(EduRideDbContext context, IAppLogger logger, SalaryCalculator salaryCalculator)
+        {
+            _context = context;
+            _logger = logger;
+            _salaryCalculator = salaryCalculator;
+        }
+
+        public List<Salary> Salaries { get; set; } = new List<Salary>();
+        public List<EduRideCode.Models.Driver> Drivers { get; set; } = new List<EduRideCode.Models.Driver>();
+        public List<Attendance> Attendances { get; set; } = new List<Attendance>();
 
         public int TotalDrivers { get; set; }
         public decimal TotalPayroll { get; set; }
@@ -17,151 +30,192 @@ namespace EduRideCode.Pages.Admin
         public int PendingDrivers { get; set; }
         public string SelectedMonth { get; set; } = "";
         public string SelectedMonthName { get; set; } = "";
+        public string ErrorMessage { get; set; } = "";
 
-        public void OnGet(string month, int? markPaid, int? deleteId)
+        public bool IsEdit { get; set; }
+        public int EditId { get; set; }
+        public int DriverId { get; set; }
+        public decimal Amount { get; set; }
+        public string Status { get; set; } = "Pending";
+        public int Month { get; set; }
+        public int Year { get; set; }
+
+        public async Task OnGetAsync(string month, int? editId, int? deleteId, int? markPaid)
         {
-            // Set selected month
             SelectedMonth = string.IsNullOrEmpty(month) ? DateTime.Now.ToString("yyyy-MM") : month;
             SelectedMonthName = GetMonthName(SelectedMonth);
 
-            LoadDrivers();
-            LoadSalaries();
+            await LoadAllDataAsync();
 
-            // Handle Mark as Paid
-            if (markPaid.HasValue)
+            if (deleteId.HasValue)
             {
-                var salary = Salaries.FirstOrDefault(s => s.Id == markPaid.Value);
+                var salary = await _context.Salaries.FindAsync(deleteId.Value);
                 if (salary != null)
                 {
-                    salary.Status = "Paid";
-                    salary.PaymentDate = DateTime.Now.ToString("yyyy-MM-dd");
-                    SaveSalaries();
-                    LoadSalaries();
+                    _context.Salaries.Remove(salary);
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Salary record #{salary.SalaryId} deleted");
+                    await LoadAllDataAsync();
                 }
             }
 
-            // Handle Delete
-            if (deleteId.HasValue)
+            if (markPaid.HasValue)
             {
-                Salaries.RemoveAll(s => s.Id == deleteId.Value);
-                SaveSalaries();
-                LoadSalaries();
-            }
-
-            CalculateStats();
-        }
-
-        public IActionResult OnPost()
-        {
-            LoadDrivers();
-            LoadSalaries();
-
-            // Get form values
-            int driverId = int.Parse(Request.Form["DriverId"].ToString());
-            decimal baseSalary = decimal.Parse(Request.Form["BaseSalary"].ToString());
-            decimal bonus = string.IsNullOrEmpty(Request.Form["Bonus"].ToString()) ? 0 : decimal.Parse(Request.Form["Bonus"].ToString());
-            decimal deductions = string.IsNullOrEmpty(Request.Form["Deductions"].ToString()) ? 0 : decimal.Parse(Request.Form["Deductions"].ToString());
-            int attendanceDays = int.Parse(Request.Form["AttendanceDays"].ToString());
-            string status = Request.Form["Status"].ToString();
-
-            // Find driver
-            var driver = Drivers.FirstOrDefault(d => d.Id == driverId);
-            if (driver != null)
-            {
-                decimal netSalary = baseSalary + bonus - deductions;
-
-                int newId = Salaries.Count > 0 ? Salaries.Max(s => s.Id) + 1 : 1;
-                Salaries.Add(new SalaryRecord
+                var salary = await _context.Salaries.FindAsync(markPaid.Value);
+                if (salary != null && salary.Status != "Paid")
                 {
-                    Id = newId,
-                    DriverId = driverId,
-                    DriverName = driver.Name,
-                    BusNumber = driver.AssignedBus,
-                    BaseSalary = baseSalary,
-                    Bonus = bonus,
-                    Deductions = deductions,
-                    NetSalary = netSalary,
-                    AttendanceDays = attendanceDays,
-                    Status = status,
-                    PaymentDate = status == "Paid" ? DateTime.Now.ToString("yyyy-MM-dd") : "-",
-                    Month = SelectedMonth
-                });
-
-                SaveSalaries();
+                    salary.Status = "Paid";
+                    salary.PaymentDate = DateTime.Now;
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Salary #{salary.SalaryId} marked as paid");
+                    await LoadAllDataAsync();
+                }
             }
 
-            return RedirectToPage(new { month = SelectedMonth });
-        }
-
-        private void LoadDrivers()
-        {
-            Drivers = new List<DriverInfo>
+            if (editId.HasValue)
             {
-                new DriverInfo { Id = 1, Name = "Mr. Ahmed Ali", AssignedBus = "BUS-101" },
-                new DriverInfo { Id = 2, Name = "Mr. Bilal Hassan", AssignedBus = "BUS-102" },
-                new DriverInfo { Id = 3, Name = "Mr. Usman Khan", AssignedBus = "BUS-103" }
-            };
+                var salary = await _context.Salaries.FindAsync(editId.Value);
+                if (salary != null)
+                {
+                    IsEdit = true;
+                    EditId = salary.SalaryId;
+                    DriverId = salary.DriverId;
+                    Amount = salary.Amount;
+                    Status = salary.Status;
+                    Month = salary.Month;
+                    Year = salary.Year;
+                }
+            }
         }
 
-        private void LoadSalaries()
+        public async Task<IActionResult> OnPostAsync()
         {
-            Salaries = new List<SalaryRecord>
+            try
             {
-                new SalaryRecord { Id = 1, DriverId = 1, DriverName = "Mr. Ahmed Ali", BusNumber = "BUS-101", BaseSalary = 45000, Bonus = 2000, Deductions = 500, NetSalary = 46500, AttendanceDays = 25, Status = "Paid", PaymentDate = "2026-05-01", Month = "2026-05" },
-                new SalaryRecord { Id = 2, DriverId = 2, DriverName = "Mr. Bilal Hassan", BusNumber = "BUS-102", BaseSalary = 55000, Bonus = 3000, Deductions = 1000, NetSalary = 57000, AttendanceDays = 26, Status = "Pending", PaymentDate = "-", Month = "2026-05" },
-                new SalaryRecord { Id = 3, DriverId = 3, DriverName = "Mr. Usman Khan", BusNumber = "BUS-103", BaseSalary = 35000, Bonus = 1000, Deductions = 0, NetSalary = 36000, AttendanceDays = 24, Status = "Pending", PaymentDate = "-", Month = "2026-05" }
-            };
+                string isEditValue = Request.Form["IsEdit"].ToString();
+                string editIdValue = Request.Form["EditId"].ToString();
+                string driverIdValue = Request.Form["DriverId"].ToString();
+                string amountValue = Request.Form["Amount"].ToString();
+                string statusValue = Request.Form["Status"].ToString();
+                string monthValue = Request.Form["Month"].ToString();
+                string yearValue = Request.Form["Year"].ToString();
 
-            Salaries = Salaries.Where(s => s.Month == SelectedMonth).ToList();
+                IsEdit = isEditValue == "True";
+                EditId = string.IsNullOrEmpty(editIdValue) ? 0 : int.Parse(editIdValue);
+                DriverId = string.IsNullOrEmpty(driverIdValue) ? 0 : int.Parse(driverIdValue);
+                Amount = string.IsNullOrEmpty(amountValue) ? 0 : decimal.Parse(amountValue);
+                Status = statusValue ?? "Pending";
+                Month = string.IsNullOrEmpty(monthValue) ? DateTime.Now.Month : int.Parse(monthValue);
+                Year = string.IsNullOrEmpty(yearValue) ? DateTime.Now.Year : int.Parse(yearValue);
+
+                if (DriverId <= 0)
+                {
+                    ErrorMessage = "Please select a driver";
+                    await LoadAllDataAsync();
+                    return Page();
+                }
+
+                if (Amount <= 0)
+                {
+                    ErrorMessage = "Salary amount must be greater than 0";
+                    await LoadAllDataAsync();
+                    return Page();
+                }
+
+                if (!IsEdit)
+                {
+                    var existingSalary = await _context.Salaries
+                        .FirstOrDefaultAsync(s => s.DriverId == DriverId && s.Month == Month && s.Year == Year);
+
+                    if (existingSalary != null)
+                    {
+                        ErrorMessage = "Salary record already exists for this driver in the selected month";
+                        await LoadAllDataAsync();
+                        return Page();
+                    }
+                }
+
+                if (IsEdit)
+                {
+                    var salary = await _context.Salaries.FindAsync(EditId);
+                    if (salary != null)
+                    {
+                        salary.DriverId = DriverId;
+                        salary.Amount = Amount;
+                        salary.Status = Status;
+                        salary.Month = Month;
+                        salary.Year = Year;
+                        if (Status == "Paid")
+                        {
+                            salary.PaymentDate = DateTime.Now;
+                        }
+                        await _context.SaveChangesAsync();
+                        _logger.Information($"Salary record #{salary.SalaryId} updated");
+                    }
+                }
+                else
+                {
+                    var newSalary = new Salary
+                    {
+                        DriverId = DriverId,
+                        Amount = Amount,
+                        Status = Status,
+                        Month = Month,
+                        Year = Year,
+                        PaymentDate = Status == "Paid" ? DateTime.Now : DateTime.Now
+                    };
+                    _context.Salaries.Add(newSalary);
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Salary record for Driver #{DriverId} added for {Month}/{Year}");
+                }
+
+                return RedirectToPage(new { month = $"{Year}-{Month:D2}" });
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.Error(ex, "Database error while saving salary");
+                ErrorMessage = $"Database error: {ex.InnerException?.Message ?? ex.Message}";
+                await LoadAllDataAsync();
+                return Page();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error while saving salary");
+                ErrorMessage = $"Error: {ex.Message}";
+                await LoadAllDataAsync();
+                return Page();
+            }
         }
 
-        private void SaveSalaries()
+        private async Task LoadAllDataAsync()
         {
-        }
+            int year = int.Parse(SelectedMonth.Split('-')[0]);
+            int month = int.Parse(SelectedMonth.Split('-')[1]);
 
-        private void CalculateStats()
-        {
+            Salaries = await _context.Salaries
+                .Include(s => s.Driver)
+                .Where(s => s.Month == month && s.Year == year)
+                .OrderByDescending(s => s.SalaryId)
+                .ToListAsync();
+
+            Drivers = await _context.Drivers.ToListAsync();
+
             TotalDrivers = Drivers.Count;
-            TotalPayroll = Salaries.Sum(s => s.NetSalary);
+            TotalPayroll = Salaries.Sum(s => s.Amount);
             PaidDrivers = Salaries.Count(s => s.Status == "Paid");
             PendingDrivers = Salaries.Count(s => s.Status == "Pending");
         }
 
-        private string GetMonthName(string month)
+        private string GetMonthName(string monthYear)
         {
-            return month switch
-            {
-                "2026-01" => "January 2026",
-                "2026-02" => "February 2026",
-                "2026-03" => "March 2026",
-                "2026-04" => "April 2026",
-                "2026-05" => "May 2026",
-                "2026-06" => "June 2026",
-                _ => DateTime.Now.ToString("MMMM yyyy")
-            };
+            var parts = monthYear.Split('-');
+            if (parts.Length != 2) return monthYear;
+
+            int month = int.Parse(parts[1]);
+            int year = int.Parse(parts[0]);
+
+            string monthName = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month);
+            return $"{monthName} {year}";
         }
-    }
-
-    public class DriverInfo
-    {
-        public int Id { get; set; }
-        public string Name { get; set; } = "";
-        public string AssignedBus { get; set; } = "";
-    }
-
-    public class SalaryRecord
-    {
-        public int Id { get; set; }
-        public int DriverId { get; set; }
-        public string DriverName { get; set; } = "";
-        public string BusNumber { get; set; } = "";
-        public decimal BaseSalary { get; set; }
-        public decimal Bonus { get; set; }
-        public decimal Deductions { get; set; }
-        public decimal NetSalary { get; set; }
-        public int AttendanceDays { get; set; }
-        public string Status { get; set; } = "";
-        public string PaymentDate { get; set; } = "";
-        public string Month { get; set; } = "";
     }
 }

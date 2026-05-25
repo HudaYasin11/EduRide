@@ -1,108 +1,160 @@
+using EduRideCode.BL.Logging;
+using EduRideCode.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace EduRideCode.Pages.Admin
 {
     public class ManageBusesModel : PageModel
     {
+        private readonly EduRideDbContext _context;
+        private readonly IAppLogger _logger;
+
+        public ManageBusesModel(EduRideDbContext context, IAppLogger logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
+
         public bool IsEdit { get; set; }
         public int EditId { get; set; }
         public string BusNumber { get; set; } = "";
-        public string DriverName { get; set; } = "";
-        public string RouteNumber { get; set; } = "";
-        public string TotalRouteTime { get; set; } = "";
+        public int Capacity { get; set; }
+        public int TotalRouteTime { get; set; }
+        public string ErrorMessage { get; set; } = "";
 
-        public List<Bus> Buses { get; set; } = new();
+        public List<Bus> Buses { get; set; } = new List<Bus>();
 
-        public void OnGet(int? editId, int? deleteId)
+        public async Task OnGetAsync(int? editId, int? deleteId)
         {
-            LoadBuses();
+            await LoadBusesAsync();
 
             if (deleteId.HasValue)
             {
-                Buses.RemoveAll(b => b.Id == deleteId.Value);
-                SaveBuses();
-                LoadBuses();
+                var bus = await _context.Buses.FindAsync(deleteId.Value);
+                if (bus != null)
+                {
+                    _context.Buses.Remove(bus);
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Bus {bus.BusNumber} deleted");
+                    await LoadBusesAsync();
+                }
             }
 
             if (editId.HasValue)
             {
-                var bus = Buses.FirstOrDefault(b => b.Id == editId.Value);
+                var bus = await _context.Buses.FindAsync(editId.Value);
                 if (bus != null)
                 {
                     IsEdit = true;
-                    EditId = bus.Id;
-                    BusNumber = bus.BusNumber;
-                    DriverName = bus.DriverName;
-                    RouteNumber = bus.RouteNumber;
+                    EditId = bus.BusId;
+                    BusNumber = bus.BusNumber ?? "";
+                    Capacity = bus.Capacity;
                     TotalRouteTime = bus.TotalRouteTime;
                 }
             }
         }
 
-        public IActionResult OnPost()
+        public async Task<IActionResult> OnPostAsync()
         {
-            IsEdit = Request.Form["IsEdit"].ToString() == "True";
-            EditId = int.Parse(Request.Form["EditId"].ToString() == "" ? "0" : Request.Form["EditId"].ToString());
-            BusNumber = Request.Form["BusNumber"].ToString();
-            DriverName = Request.Form["DriverName"].ToString();
-            RouteNumber = Request.Form["RouteNumber"].ToString();
-            TotalRouteTime = Request.Form["TotalRouteTime"].ToString();
-
-            LoadBuses();
-
-            if (IsEdit)
+            try
             {
-                // Update existing bus
-                var bus = Buses.FirstOrDefault(b => b.Id == EditId);
-                if (bus != null)
+                // Safely parse form values
+                string isEditValue = Request.Form["IsEdit"].ToString();
+                string editIdValue = Request.Form["EditId"].ToString();
+                string busNumberValue = Request.Form["BusNumber"].ToString();
+                string capacityValue = Request.Form["Capacity"].ToString();
+                string totalRouteTimeValue = Request.Form["TotalRouteTime"].ToString();
+
+                IsEdit = isEditValue == "True";
+                EditId = string.IsNullOrEmpty(editIdValue) ? 0 : int.Parse(editIdValue);
+                BusNumber = busNumberValue ?? "";
+                Capacity = string.IsNullOrEmpty(capacityValue) ? 65 : int.Parse(capacityValue);
+                TotalRouteTime = string.IsNullOrEmpty(totalRouteTimeValue) ? 0 : int.Parse(totalRouteTimeValue);
+
+                // Validation
+                if (string.IsNullOrWhiteSpace(BusNumber))
                 {
-                    bus.BusNumber = BusNumber;
-                    bus.DriverName = DriverName;
-                    bus.RouteNumber = RouteNumber;
-                    bus.TotalRouteTime = TotalRouteTime;
+                    ErrorMessage = "Bus number is required";
+                    await LoadBusesAsync();
+                    return Page();
                 }
-            }
-            else
-            {
-                // Add new bus
-                int newId = Buses.Count > 0 ? Buses.Max(b => b.Id) + 1 : 1;
-                Buses.Add(new Bus
+
+                if (TotalRouteTime <= 0)
                 {
-                    Id = newId,
-                    BusNumber = BusNumber,
-                    DriverName = DriverName,
-                    RouteNumber = RouteNumber,
-                    TotalRouteTime = TotalRouteTime
-                });
+                    ErrorMessage = "Total route time must be greater than 0";
+                    await LoadBusesAsync();
+                    return Page();
+                }
+
+                if (IsEdit)
+                {
+                    var bus = await _context.Buses.FindAsync(EditId);
+                    if (bus != null)
+                    {
+                        bus.BusNumber = BusNumber;
+                        bus.Capacity = Capacity;
+                        bus.TotalRouteTime = TotalRouteTime;
+                        await _context.SaveChangesAsync();
+                        _logger.Information($"Bus {bus.BusNumber} updated");
+                    }
+                }
+                else
+                {
+                    // Check if bus number already exists
+                    var existingBus = await _context.Buses.FirstOrDefaultAsync(b => b.BusNumber == BusNumber);
+                    if (existingBus != null)
+                    {
+                        ErrorMessage = $"Bus number {BusNumber} already exists";
+                        await LoadBusesAsync();
+                        return Page();
+                    }
+
+                    // Get a default route ID
+                    int defaultRouteId = 1;
+                    var defaultRoute = await _context.Routes.FirstOrDefaultAsync();
+                    if (defaultRoute != null)
+                    {
+                        defaultRouteId = defaultRoute.RouteId;
+                    }
+
+                    var newBus = new Bus
+                    {
+                        BusNumber = BusNumber,
+                        Capacity = Capacity,
+                        CurrentOccupancy = 0,
+                        Status = "Active",
+                        TotalRouteTime = TotalRouteTime,
+                        CreatedAt = DateTime.Now,
+                        RouteId = defaultRouteId
+                    };
+                    _context.Buses.Add(newBus);
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Bus {newBus.BusNumber} added");
+                }
+
+                return RedirectToPage();
             }
-
-            SaveBuses();
-            return RedirectToPage();
-        }
-
-        private void LoadBuses()
-        {
-            Buses = new List<Bus>
+            catch (DbUpdateException ex)
             {
-                new Bus { Id = 1, BusNumber = "BUS-101", DriverName = "Mr. Ahmed", RouteNumber = "Route A", TotalRouteTime = "45" },
-                new Bus { Id = 2, BusNumber = "BUS-102", DriverName = "Mr. Bilal", RouteNumber = "Route B", TotalRouteTime = "50" },
-                new Bus { Id = 3, BusNumber = "BUS-103", DriverName = "Mr. Usman", RouteNumber = "Route C", TotalRouteTime = "35" }
-            };
+                _logger.Error(ex, "Database error while saving bus");
+                ErrorMessage = $"Database error: {ex.InnerException?.Message ?? ex.Message}";
+                await LoadBusesAsync();
+                return Page();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error while saving bus");
+                ErrorMessage = $"Error: {ex.Message}";
+                await LoadBusesAsync();
+                return Page();
+            }
         }
 
-        private void SaveBuses()
+        private async Task LoadBusesAsync()
         {
-          
+            Buses = await _context.Buses.ToListAsync();
         }
-    }
-
-    public class Bus
-    {
-        public int Id { get; set; }
-        public string BusNumber { get; set; } = "";
-        public string DriverName { get; set; } = "";
-        public string RouteNumber { get; set; } = "";
-        public string TotalRouteTime { get; set; } = "";
     }
 }

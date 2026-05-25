@@ -7,7 +7,12 @@
     ViewData["UserInitials"] = "AD";
 }
 
-<!-- Payroll Summary Cards -->
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
+<!-- Summary Cards -->
 <div class="summary-grid">
     <div class="summary-card">
         <div class="summary-icon"><i class="fas fa-users"></i></div>
@@ -45,59 +50,85 @@
         <div class="month-group">
             <label>Select Month</label>
             <select name="month" class="month-select" onchange="this.form.submit()">
-                <option value="2026-01" selected="@(Model.SelectedMonth == "2026-01")">January 2026</option>
-                <option value="2026-02" selected="@(Model.SelectedMonth == "2026-02")">February 2026</option>
-                <option value="2026-03" selected="@(Model.SelectedMonth == "2026-03")">March 2026</option>
-                <option value="2026-04" selected="@(Model.SelectedMonth == "2026-04")">April 2026</option>
-                <option value="2026-05" selected="@(Model.SelectedMonth == "2026-05")">May 2026</option>
-                <option value="2026-06" selected="@(Model.SelectedMonth == "2026-06")">June 2026</option>
+                @for (int y = 2024; y <= DateTime.Now.Year + 1; y++)
+                {
+                    for (int m = 1; m <= 12; m++)
+                    {
+                        string monthValue = $"{y}-{m:D2}";
+                        string monthName = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m);
+                        <option value="@monthValue" selected="@(Model.SelectedMonth == monthValue)">
+                            @monthName @y
+                        </option>
+                    }
+                }
             </select>
         </div>
     </form>
 </div>
 
-<!-- Salary Calculation Form -->
+<!-- Add/Edit Salary Form -->
 <div class="form-card">
-    <h3>Calculate Driver Salary</h3>
+    <h3>@(Model.IsEdit ? "Edit Salary" : "Add New Salary")</h3>
     <form method="post">
+        <input type="hidden" name="IsEdit" value="@(Model.IsEdit ? "True" : "False")" />
+        <input type="hidden" name="EditId" value="@Model.EditId" />
+
         <div class="form-row">
             <div class="form-group">
-                <label>Select Driver</label>
+                <label>Select Driver *</label>
                 <select name="DriverId" class="form-select" required>
                     <option value="">-- Select Driver --</option>
                     @foreach (var driver in Model.Drivers)
                     {
-                        <option value="@driver.Id">@driver.Name - @driver.AssignedBus</option>
+                        <option value="@driver.DriverId" selected="@(Model.DriverId == driver.DriverId)">
+                            @driver.Name (ID: @driver.DriverId)
+                        </option>
                     }
                 </select>
             </div>
+
             <div class="form-group">
-                <label>Base Salary (PKR)</label>
-                <input type="number" name="BaseSalary" placeholder="Base Salary" required />
+                <label>Salary Amount (PKR) *</label>
+                <input type="number" name="Amount" class="form-control" placeholder="Salary Amount" value="@(Model.Amount == 0 ? "" : Model.Amount.ToString())" required />
             </div>
-            <div class="form-group">
-                <label>Bonus (PKR)</label>
-                <input type="number" name="Bonus" placeholder="Bonus" value="0" />
-            </div>
-        </div>
-        <div class="form-row">
-            <div class="form-group">
-                <label>Deductions (PKR)</label>
-                <input type="number" name="Deductions" placeholder="Deductions" value="0" />
-            </div>
-            <div class="form-group">
-                <label>Attendance (Days)</label>
-                <input type="number" name="AttendanceDays" placeholder="Days Present" required />
-            </div>
+
             <div class="form-group">
                 <label>Status</label>
                 <select name="Status" class="form-select">
-                    <option value="Pending">Pending</option>
-                    <option value="Paid">Paid</option>
+                    <option value="Pending" selected="@(Model.Status == "Pending")">Pending</option>
+                    <option value="Paid" selected="@(Model.Status == "Paid")">Paid</option>
                 </select>
             </div>
         </div>
-        <button type="submit" class="btn-submit">Calculate & Add Salary</button>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Month</label>
+                <select name="Month" class="form-select">
+                    @for (int m = 1; m <= 12; m++)
+                    {
+                        string monthName = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m);
+                        <option value="@m" selected="@(Model.Month == m)">@monthName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Year</label>
+                <select name="Year" class="form-select">
+                    @for (int y = 2024; y <= DateTime.Now.Year + 1; y++)
+                    {
+                        <option value="@y" selected="@(Model.Year == y)">@y</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-submit">@(Model.IsEdit ? "Update Salary" : "Add Salary")</button>
+        @if (Model.IsEdit)
+        {
+            <a href="/Admin/ManageDriverPay" class="btn-cancel">Cancel</a>
+        }
     </form>
 </div>
 
@@ -110,12 +141,9 @@
                 <tr>
                     <th>ID</th>
                     <th>Driver Name</th>
-                    <th>Bus Number</th>
-                    <th>Base Salary</th>
-                    <th>Bonus</th>
-                    <th>Deductions</th>
-                    <th>Net Salary</th>
-                    <th>Attendance</th>
+                    <th>Amount (PKR)</th>
+                    <th>Month</th>
+                    <th>Year</th>
                     <th>Status</th>
                     <th>Payment Date</th>
                     <th>Actions</th>
@@ -125,24 +153,22 @@
                 @foreach (var salary in Model.Salaries)
                 {
                     <tr>
-                        <td>@salary.Id</td>
-                        <td>@salary.DriverName</td>
-                        <td>@salary.BusNumber</td>
-                        <td>₨ @salary.BaseSalary.ToString("N0")</td>
-                        <td>₨ @salary.Bonus.ToString("N0")</td>
-                        <td>₨ @salary.Deductions.ToString("N0")</td>
-                        <td class="net-salary">₨ @salary.NetSalary.ToString("N0")</td>
-                        <td>@salary.AttendanceDays days</td>
+                        <td>@salary.SalaryId</td>
+                        <td>@(salary.Driver?.Name ?? "Unknown")</td>
+                        <td>₨ @salary.Amount.ToString("N0")</td>
+                        <td>@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(salary.Month)</td>
+                        <td>@salary.Year</td>
                         <td class="@(salary.Status == "Paid" ? "status-paid" : "status-pending")">
                             @salary.Status
                         </td>
-                        <td>@salary.PaymentDate</td>
+                        <td>@salary.PaymentDate.ToString("yyyy-MM-dd")</td>
                         <td class="action-buttons">
                             @if (salary.Status != "Paid")
                             {
-                                <a href="/Admin/ManagePay?markPaid=@salary.Id" class="btn-paid" onclick="return confirm('Mark this salary as paid?')">Mark Paid</a>
+                                <a href="/Admin/ManageDriverPay?markPaid=@salary.SalaryId" class="btn-paid" onclick="return confirm('Mark this salary as paid?')">Mark Paid</a>
                             }
-                            <a href="/Admin/ManagePay?deleteId=@salary.Id" class="btn-delete" onclick="return confirm('Delete this record?')">Delete</a>
+                            <a href="/Admin/ManageDriverPay?editId=@salary.SalaryId" class="btn-edit">Edit</a>
+                            <a href="/Admin/ManageDriverPay?deleteId=@salary.SalaryId" class="btn-delete" onclick="return confirm('Delete this record?')">Delete</a>
                         </td>
                     </tr>
                 }
@@ -158,7 +184,7 @@
         gap: 1.5rem;
         margin-bottom: 2rem;
     }
-    
+
     .summary-card {
         background: white;
         border-radius: 20px;
@@ -168,7 +194,7 @@
         gap: 1rem;
         box-shadow: 0 4px 15px rgba(0,0,0,0.08);
     }
-    
+
     .summary-icon {
         width: 55px;
         height: 55px;
@@ -178,23 +204,23 @@
         align-items: center;
         justify-content: center;
     }
-    
-    .summary-icon i {
-        font-size: 1.8rem;
-        color: #FFD700;
-    }
-    
+
+        .summary-icon i {
+            font-size: 1.8rem;
+            color: #FFD700;
+        }
+
     .summary-number {
         font-size: 1.8rem;
         font-weight: bold;
         color: #0A1E3F;
     }
-    
+
     .summary-label {
         font-size: 0.75rem;
         color: gray;
     }
-    
+
     .month-card {
         background: white;
         border-radius: 20px;
@@ -203,7 +229,7 @@
         display: flex;
         justify-content: flex-end;
     }
-    
+
     .month-group label {
         display: block;
         margin-bottom: 0.25rem;
@@ -211,7 +237,7 @@
         font-weight: 500;
         font-size: 0.8rem;
     }
-    
+
     .month-select {
         padding: 0.5rem 1rem;
         border: 2px solid #e0e0e0;
@@ -219,140 +245,144 @@
         font-family: inherit;
         min-width: 150px;
     }
-    
-    .form-card, .table-card { 
-        background: white; 
-        border-radius: 20px; 
-        padding: 1.5rem; 
-        margin-bottom: 2rem; 
+
+    .form-card, .table-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
     }
-    
+
     .form-row {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 1rem;
         margin-bottom: 0;
     }
-    
+
     .form-group {
         margin-bottom: 1rem;
     }
-    
-    .form-group label {
-        display: block;
-        margin-bottom: 0.5rem;
-        color: #0A1E3F;
-        font-weight: 500;
-        font-size: 0.85rem;
-    }
-    
-    .form-group input, 
-    .form-group select { 
-        width: 100%; 
-        padding: 0.75rem; 
-        border: 2px solid #e0e0e0; 
-        border-radius: 12px; 
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #0A1E3F;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+    .form-control, .form-select {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
         font-family: inherit;
     }
-    
-    .form-group input:focus, 
-    .form-group select:focus {
-        outline: none;
-        border-color: #FFD700;
-    }
-    
-    .btn-submit { 
-        background: #FFD700; 
-        color: #0A1E3F; 
-        border: none; 
-        padding: 0.75rem 1.5rem; 
-        border-radius: 12px; 
-        cursor: pointer; 
+
+    .btn-submit {
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        cursor: pointer;
         font-weight: 600;
         margin-top: 0.5rem;
     }
-    
-    .btn-submit:hover {
-        background: #E6C200;
-        transform: scale(1.02);
+
+    .btn-cancel {
+        background: #e0e0e0;
+        color: #666;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        text-decoration: none;
+        margin-left: 0.5rem;
+        display: inline-block;
     }
-    
+
     .table-responsive {
         overflow-x: auto;
     }
-    
-    .data-table { 
-        width: 100%; 
-        border-collapse: collapse; 
-        min-width: 1100px;
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 700px;
     }
-    
-    .data-table th, 
-    .data-table td { 
-        padding: 0.75rem; 
-        text-align: left; 
-        border-bottom: 1px solid #eee; 
-    }
-    
-    .data-table th {
-        background: #f5f5f5;
-        font-weight: 600;
-        color: #0A1E3F;
-    }
-    
-    .net-salary {
-        font-weight: bold;
-        color: #0A1E3F;
-    }
-    
+
+        .data-table th, .data-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #0A1E3F;
+        }
+
     .action-buttons {
         display: flex;
         gap: 0.5rem;
         flex-wrap: wrap;
     }
-    
-    .btn-paid { 
-        background: #27ae60; 
-        color: white; 
-        padding: 0.25rem 0.75rem; 
-        border-radius: 8px; 
-        text-decoration: none; 
-        display: inline-block;
+
+    .btn-paid {
+        background: #27ae60;
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
         font-size: 0.8rem;
     }
-    
-    .btn-paid:hover {
-        background: #219a52;
-    }
-    
-    .btn-delete { 
-        background: #e74c3c; 
-        color: white; 
-        padding: 0.25rem 0.75rem; 
-        border-radius: 8px; 
-        text-decoration: none; 
-        display: inline-block;
+
+    .btn-edit {
+        background: #FFD700;
+        color: #0A1E3F;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
         font-size: 0.8rem;
     }
-    
-    .btn-delete:hover {
-        background: #c0392b;
+
+    .btn-delete {
+        background: #e74c3c;
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 0.8rem;
     }
-    
-    .status-paid { 
-        color: #27ae60; 
-        font-weight: 600; 
+
+    .status-paid {
+        color: #27ae60;
+        font-weight: 600;
     }
-    
-    .status-pending { 
-        color: #e74c3c; 
-        font-weight: 600; 
+
+    .status-pending {
+        color: #e74c3c;
+        font-weight: 600;
     }
-    
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+    }
+
+    .alert-danger {
+        background: #fee;
+        color: #e74c3c;
+        border: 1px solid #fcc;
+    }
+
     @@media (max-width: 768px) {
         .summary-grid {
             grid-template-columns: 1fr;
         }
+
         .form-row {
             grid-template-columns: 1fr;
             gap: 0;

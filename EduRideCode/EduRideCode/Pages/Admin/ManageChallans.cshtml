@@ -7,43 +7,69 @@
     ViewData["UserInitials"] = "AD";
 }
 
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
 <!-- Issue Challan Form -->
 <div class="form-card">
-    <h3>Issue New Challan</h3>
+    <h3>@(Model.IsEdit ? "Edit Challan" : "Issue New Challan")</h3>
     <form method="post">
+        <input type="hidden" name="IsEdit" value="@(Model.IsEdit ? "True" : "False")" />
+        <input type="hidden" name="EditId" value="@Model.EditId" />
+
         <div class="form-row">
             <div class="form-group">
-                <label>Offender Type</label>
+                <label>Offender Type *</label>
                 <select name="OffenderType" class="form-select" required>
                     <option value="">-- Select Type --</option>
-                    <option value="student">Student</option>
-                    <option value="driver">Driver</option>
+                    <option value="Student" selected="@(Model.OffenderType == "Student")">Student</option>
+                    <option value="Driver" selected="@(Model.OffenderType == "Driver")">Driver</option>
                 </select>
             </div>
+
             <div class="form-group">
-                <label>Offender ID</label>
-                <input type="text" name="OffenderId" placeholder="Student ID or Driver ID" required />
+                <label>Offender ID *</label>
+                <input type="number" name="OffenderId" class="form-control" placeholder="Student ID or Driver ID" value="@(Model.OffenderId == 0 ? "" : Model.OffenderId.ToString())" required />
             </div>
+
             <div class="form-group">
-                <label>Bus Number</label>
-                <input type="text" name="BusNumber" placeholder="Bus Number" required />
+                <label>Select Bus *</label>
+                <select name="BusId" class="form-select" required>
+                    <option value="">-- Select Bus --</option>
+                    @foreach (var bus in Model.Buses)
+                    {
+                        <option value="@bus.BusId" selected="@(Model.BusId == bus.BusId)">
+                            @bus.BusNumber
+                        </option>
+                    }
+                </select>
             </div>
         </div>
+
         <div class="form-row">
             <div class="form-group">
-                <label>Amount (PKR)</label>
-                <input type="number" name="Amount" placeholder="Amount" required />
+                <label>Amount (PKR) *</label>
+                <input type="number" name="Amount" class="form-control" placeholder="Amount" value="@(Model.Amount == 0 ? "" : Model.Amount.ToString())" required />
             </div>
+
             <div class="form-group">
-                <label>Violation Type</label>
-                <input type="text" name="ViolationType" placeholder="e.g., Misbehavior, Speeding" required />
+                <label>Violation Type *</label>
+                <input type="text" name="ViolationType" class="form-control" placeholder="e.g., Misbehavior, Speeding" value="@Model.ViolationType" required />
             </div>
         </div>
+
         <div class="form-group">
             <label>Description</label>
-            <textarea name="Description" placeholder="Description" rows="3"></textarea>
+            <textarea name="Description" class="form-control" rows="3" placeholder="Description">@Model.Description</textarea>
         </div>
-        <button type="submit" class="btn-submit">Issue Challan</button>
+
+        <button type="submit" class="btn-submit">@(Model.IsEdit ? "Update Challan" : "Issue Challan")</button>
+        @if (Model.IsEdit)
+        {
+            <a href="/Admin/ManageChallans" class="btn-cancel">Cancel</a>
+        }
     </form>
 </div>
 
@@ -62,6 +88,7 @@
                     <th>Violation</th>
                     <th>Status</th>
                     <th>Issue Date</th>
+                    <th>Due Date</th>
                     <th>Actions</th>
                 </tr>
             </thead>
@@ -69,20 +96,24 @@
                 @foreach (var challan in Model.Challans)
                 {
                     <tr>
-                        <td>@challan.Id</td>
+                        <td>@challan.ChallanId</td>
                         <td>@challan.OffenderType</td>
                         <td>@challan.OffenderId</td>
-                        <td>@challan.BusNumber</td>
-                        <td>@challan.Amount</td>
+                        <td>@(challan.Bus?.BusNumber ?? "N/A")</td>
+                        <td>@challan.Amount.ToString("N0")</td>
                         <td>@challan.ViolationType</td>
-                        <td class="@(challan.Status == "Paid" ? "status-paid" : "status-unpaid")">@challan.Status</td>
-                        <td>@challan.IssueDate</td>
+                        <td class="@(challan.Status == "Paid" ? "status-paid" : "status-unpaid")">
+                            @challan.Status
+                        </td>
+                        <td>@challan.IssueDate.ToString("yyyy-MM-dd")</td>
+                        <td>@challan.DueDate.ToString("yyyy-MM-dd")</td>
                         <td class="action-buttons">
                             @if (challan.Status != "Paid")
                             {
-                                <a href="/Admin/ManageChallans?markPaid=@challan.Id" class="btn-paid" onclick="return confirm('Mark this challan as paid?')">Mark Paid</a>
+                                <a href="/Admin/ManageChallans?markPaid=@challan.ChallanId" class="btn-paid" onclick="return confirm('Mark this challan as paid?')">Mark Paid</a>
                             }
-                            <a href="/Admin/ManageChallans?deleteId=@challan.Id" class="btn-delete" onclick="return confirm('Delete this challan?')">Delete</a>
+                            <a href="/Admin/ManageChallans?editId=@challan.ChallanId" class="btn-edit">Edit</a>
+                            <a href="/Admin/ManageChallans?deleteId=@challan.ChallanId" class="btn-delete" onclick="return confirm('Delete this challan?')">Delete</a>
                         </td>
                     </tr>
                 }
@@ -92,127 +123,143 @@
 </div>
 
 <style>
-    .form-card, .table-card { background: white; border-radius: 20px; padding: 1.5rem; margin-bottom: 2rem; }
-    
+    .form-card, .table-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
     .form-row {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 1rem;
         margin-bottom: 0;
     }
-    
+
     .form-group {
         margin-bottom: 1rem;
     }
-    
-    .form-group label {
-        display: block;
-        margin-bottom: 0.5rem;
-        color: #0A1E3F;
-        font-weight: 500;
-        font-size: 0.85rem;
-    }
-    
-    .form-group input, 
-    .form-group select, 
-    .form-group textarea { 
-        width: 100%; 
-        padding: 0.75rem; 
-        border: 2px solid #e0e0e0; 
-        border-radius: 12px; 
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #0A1E3F;
+            font-weight: 500;
+            font-size: 0.85rem;
+        }
+
+    .form-control, .form-select {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
         font-family: inherit;
     }
-    
-    .form-group input:focus, 
-    .form-group select:focus, 
-    .form-group textarea:focus {
-        outline: none;
-        border-color: #FFD700;
-    }
-    
-    .btn-submit { 
-        background: #FFD700; 
-        color: #0A1E3F; 
-        border: none; 
-        padding: 0.75rem 1.5rem; 
-        border-radius: 12px; 
-        cursor: pointer; 
+
+        .form-control:focus, .form-select:focus {
+            outline: none;
+            border-color: #FFD700;
+        }
+
+    .btn-submit {
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        cursor: pointer;
         font-weight: 600;
         margin-top: 0.5rem;
     }
-    
-    .btn-submit:hover {
-        background: #E6C200;
-        transform: scale(1.02);
+
+    .btn-cancel {
+        background: #e0e0e0;
+        color: #666;
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        text-decoration: none;
+        margin-left: 0.5rem;
+        display: inline-block;
     }
-    
+
     .table-responsive {
         overflow-x: auto;
     }
-    
-    .data-table { 
-        width: 100%; 
-        border-collapse: collapse; 
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
         min-width: 800px;
     }
-    
-    .data-table th, 
-    .data-table td { 
-        padding: 0.75rem; 
-        text-align: left; 
-        border-bottom: 1px solid #eee; 
-    }
-    
-    .data-table th {
-        background: #f5f5f5;
-        font-weight: 600;
-        color: #0A1E3F;
-    }
-    
+
+        .data-table th, .data-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #0A1E3F;
+        }
+
     .action-buttons {
         display: flex;
         gap: 0.5rem;
         flex-wrap: wrap;
     }
-    
-    .btn-paid { 
-        background: #27ae60; 
-        color: white; 
-        padding: 0.25rem 0.75rem; 
-        border-radius: 8px; 
-        text-decoration: none; 
-        display: inline-block;
+
+    .btn-paid {
+        background: #27ae60;
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
         font-size: 0.8rem;
     }
-    
-    .btn-paid:hover {
-        background: #219a52;
-    }
-    
-    .btn-delete { 
-        background: #e74c3c; 
-        color: white; 
-        padding: 0.25rem 0.75rem; 
-        border-radius: 8px; 
-        text-decoration: none; 
-        display: inline-block;
+
+    .btn-edit {
+        background: #FFD700;
+        color: #0A1E3F;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
         font-size: 0.8rem;
     }
-    
-    .btn-delete:hover {
-        background: #c0392b;
+
+    .btn-delete {
+        background: #e74c3c;
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 0.8rem;
     }
-    
-    .status-paid { 
-        color: #27ae60; 
-        font-weight: 600; 
+
+    .status-paid {
+        color: #27ae60;
+        font-weight: 600;
     }
-    
-    .status-unpaid { 
-        color: #e74c3c; 
-        font-weight: 600; 
+
+    .status-unpaid {
+        color: #e74c3c;
+        font-weight: 600;
     }
-    
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+    }
+
+    .alert-danger {
+        background: #fee;
+        color: #e74c3c;
+        border: 1px solid #fcc;
+    }
+
     @@media (max-width: 768px) {
         .form-row {
             grid-template-columns: 1fr;

@@ -60,54 +60,6 @@ namespace EduRideCode.Migrations
                     b.ToTable("Buses");
                 });
 
-            modelBuilder.Entity("Driver", b =>
-                {
-                    b.Property<int>("DriverId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("DriverId"));
-
-                    b.Property<string>("Address")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<int>("Age")
-                        .HasColumnType("int");
-
-                    b.Property<int>("AssignedBusId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("LicenseNumber")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<string>("PhoneNumber")
-                        .IsRequired()
-                        .HasColumnType("longtext");
-
-                    b.Property<decimal>("Salary")
-                        .HasColumnType("decimal(65,30)");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("DriverId");
-
-                    b.HasIndex("AssignedBusId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("Drivers");
-                });
-
             modelBuilder.Entity("EduRideCode.Models.Admin", b =>
                 {
                     b.Property<int>("AdminId")
@@ -308,7 +260,6 @@ namespace EduRideCode.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("PaymentMethod")
-                        .IsRequired()
                         .HasColumnType("longtext");
 
                     b.Property<string>("Status")
@@ -381,6 +332,54 @@ namespace EduRideCode.Migrations
                     b.HasIndex("StudentId");
 
                     b.ToTable("Complaints");
+                });
+
+            modelBuilder.Entity("EduRideCode.Models.Driver", b =>
+                {
+                    b.Property<int>("DriverId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("DriverId"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("Age")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssignedBusId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("LicenseNumber")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<decimal>("Salary")
+                        .HasColumnType("decimal(65,30)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("DriverId");
+
+                    b.HasIndex("AssignedBusId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Drivers");
                 });
 
             modelBuilder.Entity("EduRideCode.Models.LogEntry", b =>
@@ -707,25 +706,6 @@ namespace EduRideCode.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Driver", b =>
-                {
-                    b.HasOne("Bus", "AssignedBus")
-                        .WithMany()
-                        .HasForeignKey("AssignedBusId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("EduRideCode.Models.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("AssignedBus");
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("EduRideCode.Models.Admin", b =>
                 {
                     b.HasOne("EduRideCode.Models.User", "User")
@@ -739,7 +719,7 @@ namespace EduRideCode.Migrations
 
             modelBuilder.Entity("EduRideCode.Models.Attendance", b =>
                 {
-                    b.HasOne("Driver", "Driver")
+                    b.HasOne("EduRideCode.Models.Driver", "Driver")
                         .WithMany("Attendances")
                         .HasForeignKey("DriverId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -828,6 +808,25 @@ namespace EduRideCode.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("EduRideCode.Models.Driver", b =>
+                {
+                    b.HasOne("Bus", "AssignedBus")
+                        .WithMany()
+                        .HasForeignKey("AssignedBusId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EduRideCode.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssignedBus");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("EduRideCode.Models.RouteMergeHistory", b =>
                 {
                     b.HasOne("EduRideCode.Models.Admin", "InitiatedByAdmin")
@@ -884,7 +883,7 @@ namespace EduRideCode.Migrations
 
             modelBuilder.Entity("EduRideCode.Models.Salary", b =>
                 {
-                    b.HasOne("Driver", "Driver")
+                    b.HasOne("EduRideCode.Models.Driver", "Driver")
                         .WithMany()
                         .HasForeignKey("DriverId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -920,7 +919,7 @@ namespace EduRideCode.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Driver", "Driver")
+                    b.HasOne("EduRideCode.Models.Driver", "Driver")
                         .WithMany("Trips")
                         .HasForeignKey("DriverId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -939,16 +938,16 @@ namespace EduRideCode.Migrations
                     b.Navigation("Route");
                 });
 
-            modelBuilder.Entity("Driver", b =>
+            modelBuilder.Entity("EduRideCode.Models.BusStop", b =>
+                {
+                    b.Navigation("RouteStops");
+                });
+
+            modelBuilder.Entity("EduRideCode.Models.Driver", b =>
                 {
                     b.Navigation("Attendances");
 
                     b.Navigation("Trips");
-                });
-
-            modelBuilder.Entity("EduRideCode.Models.BusStop", b =>
-                {
-                    b.Navigation("RouteStops");
                 });
 
             modelBuilder.Entity("EduRideCode.Models.Route", b =>

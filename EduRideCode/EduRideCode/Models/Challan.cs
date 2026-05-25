@@ -27,7 +27,7 @@
 
         public DateTime? PaidDate { get; set; }
 
-        public string PaymentMethod { get; set; }
+        public string? PaymentMethod { get; set; } 
 
         // Navigation
         public Bus Bus { get; set; }
@@ -41,6 +41,7 @@
             IssueDate = DateTime.Now;
 
             DueDate = IssueDate.AddDays(14);
+            PaymentMethod = null;
         }
     }
 }
