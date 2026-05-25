@@ -1,37 +1,48 @@
-﻿namespace EduRideCode.Models
+﻿using EduRideCode.Models;
+
+public class Driver
 {
-    public class Driver
+    public int DriverId { get; set; }
+
+    // FK
+    public int UserId { get; set; }
+
+    public string Name { get; set; }
+
+    public string PhoneNumber { get; set; }
+
+    public string Address { get; set; }
+
+    public int Age { get; set; }
+
+    public string LicenseNumber { get; set; }
+
+    public decimal Salary { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+
+    // ADD THIS - FK to Bus
+    public int AssignedBusId { get; set; }
+
+    // Navigation
+    public User User { get; set; }
+
+    // ADD THIS - Navigation to Bus
+    public Bus AssignedBus { get; set; }
+
+    public List<Attendance> Attendances { get; set; }
+    public List<Trip> Trips { get; set; }
+
+    public Driver()
     {
-        public int DriverId { get; set; }
-        public int UserId { get; set; }
-        public string Name { get; set; }
-        public string Email { get; set; }
-        public string Password { get; set; }
-        public string PhoneNumber { get; set; }
-        public string Address { get; set; }
-        public int Age { get; set; }
-        public string LicenseNumber { get; set; }
-        public int AssignedBusId { get; set; }
-        public decimal Salary { get; set; }
-        public DateTime CreatedAt { get; set; }
-
-        public List<Attendance> Attendances { get; set; }
-
-        public Driver()
-        {
-            CreatedAt = DateTime.Now;
-            Attendances = new List<Attendance>();
-        }
-
-        public Driver(string name, string email, string phone, int age)
-        {
-            Name = name;
-            Email = email;
-            PhoneNumber = phone;
-            Age = age;
-            CreatedAt = DateTime.Now;
-            Attendances = new List<Attendance>();
-        }
-
+        CreatedAt = DateTime.Now;
+        Attendances = new List<Attendance>();
+        Trips = new List<Trip>();
+        Name = "";
+        PhoneNumber = "";
+        Address = "";
+        LicenseNumber = "";
+        User = new User();
+        AssignedBus = new Bus();  // ← Initialize
     }
 }

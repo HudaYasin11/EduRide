@@ -1,20 +1,21 @@
 ﻿using EduRideCode.BL.Logging;
 using EduRideCode.Models;
-using Org.BouncyCastle.Asn1.Mozilla;
-using System.ComponentModel.DataAnnotations;
-using System.Globalization;
+using System.Text.RegularExpressions;
+using BusRoute = EduRideCode.Models.Route;
 
 namespace EduRideCode.BL
 {
     public class Validator
     {
         private readonly IAppLogger _logger;
+
         public Validator(IAppLogger logger)
         {
             _logger = logger;
-            _logger.Information("validator service initialized");
-
+            _logger.Information("Validator Service Initialized");
         }
+
+        // Email validation using MailAddress (from User object)
         public bool isValidEmail(string email)
         {
             if (string.IsNullOrEmpty(email))
@@ -24,15 +25,17 @@ namespace EduRideCode.BL
             }
             try
             {
-                var addr = new System.Net.Mail.MailAddress(email); //this is actually better approach because it actually checks if the email is in a valid format, not just if it contains "@" and "."
+                var addr = new System.Net.Mail.MailAddress(email);
                 return addr.Address == email;
             }
             catch
             {
-                _logger.Warning("Invalid email format");
+                _logger.Warning("Invalid email format: " + email);
                 return false;
             }
         }
+
+        // Phone validation
         public bool isValidPhoneNumber(string phone)
         {
             if (string.IsNullOrEmpty(phone))
@@ -42,15 +45,16 @@ namespace EduRideCode.BL
             }
             if (phone.Length == 11 && phone.All(char.IsDigit))
             {
-                _logger.Debug($"phone validation passed {phone}");
                 return true;
             }
             else
             {
-                _logger.Warning("Invalid phone number format");
+                _logger.Warning("Invalid phone number format: " + phone);
                 return false;
             }
         }
+
+        // Registration number validation
         public bool isValidRegistrationNumber(string regNum)
         {
             if (string.IsNullOrEmpty(regNum))
@@ -58,17 +62,18 @@ namespace EduRideCode.BL
                 _logger.Warning("Registration number is null or empty");
                 return false;
             }
-            if ((regNum.Length >= 5 && regNum.Length <= 20) && regNum.All(char.IsLetterOrDigit))
+            if (regNum.Length >= 5 && regNum.Length <= 20)
             {
-                _logger.Debug($"registration number validation passed {regNum}");
                 return true;
             }
             else
             {
-                _logger.Warning("Invalid registration number format");
+                _logger.Warning("Invalid registration number format: " + regNum);
                 return false;
             }
         }
+
+        // License number validation
         public bool isValidLicenseNumber(string licenseNum)
         {
             if (string.IsNullOrEmpty(licenseNum))
@@ -76,190 +81,44 @@ namespace EduRideCode.BL
                 _logger.Warning("License number is null or empty");
                 return false;
             }
-            if ((licenseNum.Length >= 5 && licenseNum.Length <= 20) && licenseNum.All(char.IsLetterOrDigit))
+            if (licenseNum.Length >= 5 && licenseNum.Length <= 20)
             {
-                _logger.Debug($"license number validation passed {licenseNum}");
                 return true;
             }
             else
             {
-                _logger.Warning("Invalid license number format");
+                _logger.Warning("Invalid license number format: " + licenseNum);
                 return false;
             }
         }
-        public bool isValidDriverAge(int age) //for driver age
+
+        // Driver age validation
+        public bool isValidDriverAge(int age)
         {
             if (age >= 21 && age <= 60)
             {
-                _logger.Debug($"driver age validation passed {age}");
-                return true;
-
-            }
-            else
-            {
-                _logger.Warning("Invalid driver age");
-                return false;
-            }
-        }
-        public bool isValidLocation(string location) //for route finder logic
-        {
-            if (string.IsNullOrEmpty(location))
-            {
-                _logger.Warning("Location is null or empty");
-                return false;
-            }
-            if (location.Length >= 3 && location.Length <= 100)
-            {
-                _logger.Debug($"location validation passed {location}");
                 return true;
             }
             else
             {
-                _logger.Warning("Invalid location format");
+                _logger.Warning("Invalid driver age: " + age);
                 return false;
             }
         }
-        public bool isValidShift(string shift) // bus schedules and assigned route
+
+        // ==========================================
+        // VALIDATION METHODS USING User OBJECT
+        // ==========================================
+
+        // Validate Student with its associated User
+        public ValidationResult ValidateStudent(Student student, User user)
         {
-            if (string.IsNullOrWhiteSpace(shift))
-            {
-                _logger.Warning("Shift is null or empty");
-                return false;
-            }
-            string[] shifts = { "morning", "Morning", "Evening", "evening" };
-            if (shifts.Contains(shift))
-            {
-                _logger.Debug($"shift validation passed {shift}");
-                return true;
-            }
-            else
-            {
-                _logger.Warning("Invalid shift format");
-                return false;
-            }
-        }
-        public bool isValidComplaint(string complainType, string description)
-        {
-            string validComplainTypes = "Driver Behavior,bus Late, OverCrowded, route Issues, Missed Stop, Others";
-            if (string.IsNullOrEmpty(complainType))
-            {
-                _logger.Warning("Complaint type  is null or empty");
-                return false;
-            }
-            if (string.IsNullOrEmpty(description))
-            {
-                _logger.Warning("Complaint description  is null or empty");
-                return false;
-            }
-            if (validComplainTypes.Contains(complainType) && complainType.Length >= 3 && complainType.Length <= 50)
-            {
-                _logger.Debug($"complaint type validation passed {complainType}");
-                return true;
-            }
-            else
-            {
-                _logger.Warning("Invalid complaint format");
-                return false;
-            }
-
-        }
-        public bool isValidAmount(decimal amount)
-        {
-            if (amount > 0)
-            {
-                _logger.Debug($"amount validation passed {amount}");
-                return true;
-            }
-            else
-            {
-                _logger.Warning($"Invalid amount {amount} must be greater than 0"); return false;
-            }
-        }
-        public bool IsValidSalary(decimal salary)
-        {
-
-            if (salary > 0)
-            {
-                _logger.Debug($"salary validation passed {salary}"); return true;
-            }
-            else
-            {
-                _logger.Warning($"Invalid salary {salary} must be greater than 0"); return false;
-            }
-
-
-        }
-        public bool IsValidBusNumber(string busNumber)
-        {
-            if (string.IsNullOrWhiteSpace(busNumber))
-            {
-                _logger.Warning("Bus number is empty");
-                return false;
-            }
-            if (busNumber.Length >= 3 && busNumber.Length <= 10)
-            {
-                _logger.Debug($"bus number validation passed {busNumber}");
-                return true;
-
-            }
-            else
-            {
-                _logger.Warning("Invalid bus number format");
-                return false;
-            }
-
-        }
-        public bool IsValidRouteNumber(string routeNumber)
-        {
-            if (string.IsNullOrWhiteSpace(routeNumber))
-            {
-                _logger.Warning("Route number is empty");
-                return false;
-            }
-
-            if (routeNumber.Length >= 2 && routeNumber.Length <= 20)
-            {
-                _logger.Debug($"route number validation passed {routeNumber}");
-                return true;
-            }
-            else
-            {
-                _logger.Warning("Invalid route number format");
-                return false;
-            }
-        }
-        public bool IsValidOccupancy(int currentOccupancy, int capacity)
-        {
-
-
-            if (currentOccupancy >= 0 && currentOccupancy <= capacity)
-            {
-                _logger.Debug($"occupancy validation passed {currentOccupancy}/{capacity}");
-                return true;
-            }
-            else
-            {
-                _logger.Warning("Invalid occupancy: {Current}/{Capacity}", currentOccupancy, capacity);
-                return false;
-            }
-        }
-        public bool IsValidStopOrder(int stopOrder)
-        {
-            bool isValid = stopOrder >= 1;
-
-            if (!isValid)
-                _logger.Warning("Invalid stop order: {StopOrder}. Must be 1 or greater", stopOrder);
-
-            return isValid;
-        }
-        public ValidationResult ValidateStudent(Student student)
-        {
-            _logger.Information("Starting student validation for: {Name}", student.Name);
+            _logger.Information("Starting student validation for: " + student.Name);
 
             var result = new ValidationResult();
 
-            // Validate email
-            if (!isValidEmail(student.Email))
+            // Validate email from User object (not Student)
+            if (!isValidEmail(user.Email))
                 result.AddError("Email", "Invalid email format. Example: name@domain.com");
 
             // Validate registration number
@@ -279,27 +138,27 @@ namespace EduRideCode.BL
                     result.AddError("PhoneNumber", "Phone number must be 11 digits");
             }
 
-            // Validate address (optional but if provided, must be reasonable)
+            // Validate address (optional)
             if (!string.IsNullOrWhiteSpace(student.Address) && student.Address.Length > 200)
                 result.AddError("Address", "Address cannot exceed 200 characters");
 
-            // Log result
             if (result.IsValid)
-                _logger.Information("✅ Student {Name} validated successfully", student.Name);
+                _logger.Information("Student validated successfully: " + student.Name);
             else
-                _logger.Warning("❌ Student validation failed for {Name}: {Errors}",
-                    student.Name, result.GetErrorMessage());
+                _logger.Warning("Student validation failed: " + result.GetErrorMessage());
 
             return result;
         }
-        public ValidationResult ValidateDriver(Driver driver)
+
+        // Validate Driver with its associated User
+        public ValidationResult ValidateDriver(Driver driver, User user)
         {
-            _logger.Information("Starting driver validation for: {Name}", driver.Name);
+            _logger.Information("Starting driver validation for: " + driver.Name);
 
             var result = new ValidationResult();
 
-            // Validate email
-            if (!isValidEmail(driver.Email))
+            // Validate email from User object
+            if (!isValidEmail(user.Email))
                 result.AddError("Email", "Invalid email format");
 
             // Validate phone
@@ -312,7 +171,7 @@ namespace EduRideCode.BL
 
             // Validate age
             if (!isValidDriverAge(driver.Age))
-                result.AddError("Age", "Driver age must be between 21 and 65");
+                result.AddError("Age", "Driver age must be between 21 and 60");
 
             // Validate name
             if (string.IsNullOrWhiteSpace(driver.Name))
@@ -322,42 +181,47 @@ namespace EduRideCode.BL
             if (!string.IsNullOrWhiteSpace(driver.Address) && driver.Address.Length > 200)
                 result.AddError("Address", "Address cannot exceed 200 characters");
 
-            // Validate salary (if provided)
-            if (driver.Salary > 0 && !IsValidSalary(driver.Salary))
-                result.AddError("Salary", "Salary must be greater than 0");
-
-            // Log result
             if (result.IsValid)
-                _logger.Information("✅ Driver {Name} validated successfully", driver.Name);
+                _logger.Information("Driver validated successfully: " + driver.Name);
             else
-                _logger.Warning("❌ Driver validation failed for {Name}: {Errors}",
-                    driver.Name, result.GetErrorMessage());
+                _logger.Warning("Driver validation failed: " + result.GetErrorMessage());
 
             return result;
         }
-        public ValidationResult ValidateAdmin(Admin admin)
+
+        // Validate Admin with its associated User
+        public ValidationResult ValidateAdmin(Admin admin, User user)
         {
             var result = new ValidationResult();
 
-            if (!isValidEmail(admin.Email))
+            // Validate email from User object
+            if (!isValidEmail(user.Email))
                 result.AddError("Email", "Invalid email format");
 
+            // Validate admin name
             if (string.IsNullOrWhiteSpace(admin.Name))
                 result.AddError("Name", "Admin name is required");
 
-            if (string.IsNullOrWhiteSpace(admin.Password))
+            // Validate password from User object
+            if (string.IsNullOrWhiteSpace(user.Password))
                 result.AddError("Password", "Password is required");
-            else if (admin.Password.Length < 6)
+            else if (user.Password.Length < 6)
                 result.AddError("Password", "Password must be at least 6 characters");
+
+            // Validate designation (optional)
+            if (string.IsNullOrWhiteSpace(admin.Designation))
+                admin.Designation = "Administrator";
 
             return result;
         }
+
+        // Bus validation (no User needed)
         public ValidationResult ValidateBus(Bus bus)
         {
             var result = new ValidationResult();
 
-            if (!IsValidBusNumber(bus.BusNumber))
-                result.AddError("BusNumber", "Valid bus number is required");
+            if (string.IsNullOrWhiteSpace(bus.BusNumber))
+                result.AddError("BusNumber", "Bus number is required");
 
             if (bus.Capacity <= 0)
                 result.AddError("Capacity", "Capacity must be greater than 0");
@@ -371,7 +235,9 @@ namespace EduRideCode.BL
 
             return result;
         }
-        public ValidationResult ValidateRouteMerge(EduRideCode.Models.Route route1, EduRideCode.Models.Route route2)
+
+        // Route merge validation
+        public ValidationResult ValidateRouteMerge(BusRoute route1, BusRoute route2)
         {
             var result = new ValidationResult();
 
@@ -381,16 +247,20 @@ namespace EduRideCode.BL
             if (route2 == null)
                 result.AddError("Route2", "Second route is null");
 
-            if (route1?.RouteId == route2?.RouteId)
-                result.AddError("SameRoute", "Cannot merge a route with itself");
+            if (route1 != null && route2 != null)
+            {
+                if (route1.RouteId == route2.RouteId)
+                    result.AddError("SameRoute", "Cannot merge a route with itself");
 
-            if (route1?.Shift != route2?.Shift)
-                result.AddError("Shift", "Cannot merge routes with different shifts");
+                if (route1.Shift != route2.Shift)
+                    result.AddError("Shift", "Cannot merge routes with different shifts");
+            }
 
             return result;
         }
     }
 
+    // Validation Result Class
     public class ValidationResult
     {
         private readonly List<string> _fields = new List<string>();
@@ -458,18 +328,5 @@ namespace EduRideCode.BL
             }
             return errors;
         }
-
-        public int GetErrorCount()
-        {
-            return _fields.Count;
-        }
-
-        public void ClearErrors()
-        {
-            _fields.Clear();
-            _messages.Clear();
-        }
     }
 }
-
-

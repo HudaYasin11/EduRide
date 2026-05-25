@@ -1,37 +1,23 @@
 using EduRideCode;
 using EduRideCode.BL.Logging;
 using EduRideCode.BL;
+using EduRideCode.Services;
 using Microsoft.EntityFrameworkCore;
-using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ==========================================
-// SERILOG SETUP
-// ==========================================
-Log.Logger = new LoggerConfiguration()
-    .WriteTo.File("logs/eduride-.txt", rollingInterval: RollingInterval.Day)
-    .WriteTo.Console()
-    .CreateLogger();
-
-builder.Host.UseSerilog();
-
-// ==========================================
-// DATABASE CONTEXT - YOU NEED THIS!
-// ==========================================
 builder.Services.AddDbContext<EduRideDbContext>(options =>
     options.UseMySql(
-        "Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;",
-        ServerVersion.AutoDetect("Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;")
+        "Server=localhost;Database=EduRideDB;Uid=root;Pwd=Hud@933901;",
+        ServerVersion.AutoDetect("Server=localhost;Database=EduRideDB;Uid=root;Pwd=Hud@933901;")
     ));
+builder.Services.AddScoped<IAppLogger>(sp =>
+{
+    var context = sp.GetRequiredService<EduRideDbContext>();
+    return new DatabaseLogger(context, "EduRide");
+});
 
-// ==========================================
-// REGISTER SERVICES
-// ==========================================
-builder.Services.AddSingleton<IAppLogger>(sp =>
-    new SerilogLogger(Log.Logger, "EduRide"));
-
-builder.Services.AddScoped<DBHelper>();  // ← Uses DbContext
+builder.Services.AddScoped<DBHelper>();
 builder.Services.AddScoped<Validator>();
 builder.Services.AddScoped<ETACalculator>();
 builder.Services.AddScoped<RouteFinder>();
@@ -43,9 +29,6 @@ builder.Services.AddScoped<QRCodeService>();
 builder.Services.AddScoped<OccupancyService>();
 builder.Services.AddScoped<SalaryCalculator>();
 
-// ==========================================
-// RAZOR PAGES + SESSION
-// ==========================================
 builder.Services.AddRazorPages();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -57,7 +40,11 @@ builder.Services.AddSession(options =>
 
 var app = builder.Build();
 
-Log.Information("🚀 EduRide Application Started");
+using (var scope = app.Services.CreateScope())
+{
+    var logger = scope.ServiceProvider.GetRequiredService<IAppLogger>();
+    logger.Information("🚀 EduRide Application Started");
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -73,4 +60,3 @@ app.UseAuthorization();
 app.MapRazorPages();
 
 app.Run();
-Log.CloseAndFlush();

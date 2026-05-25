@@ -28,8 +28,13 @@ namespace EduRideCode
         public DbSet<BusLocationLog> BusLocationLogs { get; set; }
         public DbSet<RouteMergeHistory> RouteMergeHistories { get; set; }
 
+        public DbSet<LogEntry> Logs { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // ADD THIS LINE - Tell EF to ignore ASP.NET Route class
+            modelBuilder.Ignore<Microsoft.AspNetCore.Routing.Route>();
+
             base.OnModelCreating(modelBuilder);
 
             // Configure primary keys
