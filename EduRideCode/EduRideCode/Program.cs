@@ -44,6 +44,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<EduRideDbContext>();
+    db.Database.EnsureDeleted();
     db.Database.EnsureCreated();
     DbSeeder.Seed(db);
 
