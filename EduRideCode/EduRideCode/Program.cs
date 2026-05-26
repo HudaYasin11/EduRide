@@ -6,10 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var connectionString = "Server=gateway01.ap-southeast-1.prod.alicloud.tidbcloud.com;Port=4000;Database=sys;Uid=3upmUv2JV3dZTup.root;Pwd=QnVv6dbNKr4kCe7N;SslMode=Required;";
 builder.Services.AddDbContext<EduRideDbContext>(options =>
     options.UseMySql(
-        "Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;",
-        ServerVersion.AutoDetect("Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;")
+        connectionString,
+        ServerVersion.AutoDetect(connectionString)
     ));
 builder.Services.AddScoped<IAppLogger>(sp =>
 {
@@ -42,6 +43,10 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
+    var db = scope.ServiceProvider.GetRequiredService<EduRideDbContext>();
+    db.Database.EnsureCreated();
+    DbSeeder.Seed(db);
+
     var logger = scope.ServiceProvider.GetRequiredService<IAppLogger>();
     logger.Information("🚀 EduRide Application Started");
 }
