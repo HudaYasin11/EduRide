@@ -1,37 +1,32 @@
 using EduRideCode;
-using EduRideCode.BL.Logging;
 using EduRideCode.BL;
+using EduRideCode.BL.Logging;
 using EduRideCode.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Load .env file
-var envPath = Path.Combine(Directory.GetCurrentDirectory(), ".env");
-if (File.Exists(envPath))
-{
-    foreach (var line in File.ReadAllLines(envPath))
-    {
-        if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#")) continue;
-        var parts = line.Split('=', 2);
-        if (parts.Length == 2)
-            Environment.SetEnvironmentVariable(parts[0].Trim(), parts[1].Trim());
-    }
-}
-
-var connectionString = Environment.GetEnvironmentVariable("DATABASE_URL")
-    ?? throw new Exception("DATABASE_URL not set. Check your .env file.");
+// ==========================================
+// DATABASE CONTEXT (Entity Framework)
+// ==========================================
 builder.Services.AddDbContext<EduRideDbContext>(options =>
     options.UseMySql(
-        connectionString,
-        ServerVersion.AutoDetect(connectionString)
+        "Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;",
+        ServerVersion.AutoDetect("Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;")
     ));
+
+// ==========================================
+// DATABASE LOGGER (instead of Serilog text file)
+// ==========================================
 builder.Services.AddScoped<IAppLogger>(sp =>
 {
     var context = sp.GetRequiredService<EduRideDbContext>();
     return new DatabaseLogger(context, "EduRide");
 });
 
+// ==========================================
+// REGISTER ALL SERVICES
+// ==========================================
 builder.Services.AddScoped<DBHelper>();
 builder.Services.AddScoped<Validator>();
 builder.Services.AddScoped<ETACalculator>();
@@ -44,6 +39,9 @@ builder.Services.AddScoped<QRCodeService>();
 builder.Services.AddScoped<OccupancyService>();
 builder.Services.AddScoped<SalaryCalculator>();
 
+// ==========================================
+// RAZOR PAGES + SESSION
+// ==========================================
 builder.Services.AddRazorPages();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -53,19 +51,36 @@ builder.Services.AddSession(options =>
     options.Cookie.IsEssential = true;
 });
 
+// ==========================================
+// HTTP CONTEXT ACCESSOR (for getting user info in logs)
+// ==========================================
+builder.Services.AddHttpContextAccessor();
+
 var app = builder.Build();
 
+// ==========================================
+// MIDDLEWARE TO CAPTURE USER CONTEXT FOR LOGS
+// ==========================================
+// ==========================================
+// SIMPLE MIDDLEWARE (NO SetContext)
+// ==========================================
+app.Use(async (context, next) =>
+{
+    await next();
+});
+
+// ==========================================
+// LOG APPLICATION START
+// ==========================================
 using (var scope = app.Services.CreateScope())
 {
-    var db = scope.ServiceProvider.GetRequiredService<EduRideDbContext>();
-    db.Database.EnsureDeleted();
-    db.Database.EnsureCreated();
-    DbSeeder.Seed(db);
-
     var logger = scope.ServiceProvider.GetRequiredService<IAppLogger>();
     logger.Information("🚀 EduRide Application Started");
 }
 
+// ==========================================
+// HTTP PIPELINE
+// ==========================================
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");
