@@ -6,7 +6,21 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = "Server=gateway01.ap-southeast-1.prod.alicloud.tidbcloud.com;Port=4000;Database=EduRideDB;Uid=3upmUv2JV3dZTup.root;Pwd=QnVv6dbNKr4kCe7N;SslMode=Required;";
+// Load .env file
+var envPath = Path.Combine(Directory.GetCurrentDirectory(), ".env");
+if (File.Exists(envPath))
+{
+    foreach (var line in File.ReadAllLines(envPath))
+    {
+        if (string.IsNullOrWhiteSpace(line) || line.StartsWith("#")) continue;
+        var parts = line.Split('=', 2);
+        if (parts.Length == 2)
+            Environment.SetEnvironmentVariable(parts[0].Trim(), parts[1].Trim());
+    }
+}
+
+var connectionString = Environment.GetEnvironmentVariable("DATABASE_URL")
+    ?? throw new Exception("DATABASE_URL not set. Check your .env file.");
 builder.Services.AddDbContext<EduRideDbContext>(options =>
     options.UseMySql(
         connectionString,
