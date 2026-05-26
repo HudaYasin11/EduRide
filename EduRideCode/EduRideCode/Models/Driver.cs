@@ -1,37 +1,22 @@
-﻿using EduRideCode.Models;
-
-namespace EduRideCode.Models  // ← ADD THIS LINE
+﻿namespace EduRideCode.Models
 {
     public class Driver
     {
         public int DriverId { get; set; }
-
-        // FK
         public int UserId { get; set; }
-
         public string Name { get; set; }
-
         public string PhoneNumber { get; set; }
-
         public string Address { get; set; }
-
         public int Age { get; set; }
-
         public string LicenseNumber { get; set; }
-
         public decimal Salary { get; set; }
-
         public DateTime CreatedAt { get; set; }
-
-        // ADD THIS - FK to Bus
         public int AssignedBusId { get; set; }
+        public string Status { get; set; } = "Active";
 
-        // Navigation
+        // Navigation properties
         public User User { get; set; }
-
-        // ADD THIS - Navigation to Bus
         public Bus AssignedBus { get; set; }
-
         public List<Attendance> Attendances { get; set; }
         public List<Trip> Trips { get; set; }
 
@@ -44,8 +29,7 @@ namespace EduRideCode.Models  // ← ADD THIS LINE
             PhoneNumber = "";
             Address = "";
             LicenseNumber = "";
-            User = new User();
-            AssignedBus = new Bus();
+            Status = "Active";
         }
     }
 }
