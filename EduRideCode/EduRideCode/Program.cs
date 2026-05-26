@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = "Server=gateway01.ap-southeast-1.prod.alicloud.tidbcloud.com;Port=4000;Database=sys;Uid=3upmUv2JV3dZTup.root;Pwd=QnVv6dbNKr4kCe7N;SslMode=Required;";
+var connectionString = "Server=gateway01.ap-southeast-1.prod.alicloud.tidbcloud.com;Port=4000;Database=EduRideDB;Uid=3upmUv2JV3dZTup.root;Pwd=QnVv6dbNKr4kCe7N;SslMode=Required;";
 builder.Services.AddDbContext<EduRideDbContext>(options =>
     options.UseMySql(
         connectionString,
