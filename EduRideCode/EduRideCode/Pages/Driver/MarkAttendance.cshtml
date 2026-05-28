@@ -1,4 +1,5 @@
 ﻿@page
+@model EduRideCode.Pages.Driver.MarkAttendanceModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Mark Attendance | EduRide";
@@ -7,57 +8,122 @@
     ViewData["UserInitials"] = "DR";
 }
 
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success">@Model.SuccessMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
 <div class="attendance-container">
     <div class="attendance-card">
         <div class="date-box">
-            <div class="date-day" id="currentDay">Monday</div>
-            <div class="date-full" id="currentDate">May 14, 2026</div>
+            <div class="date-day" id="currentDay"></div>
+            <div class="date-full" id="currentDate"></div>
         </div>
-        
-        <div class="shift-info">
-            <h3><i class="fas fa-bus"></i> Today's Shift</h3>
-            <div class="shift-detail">
-                <span><i class="fas fa-route"></i> Route: A-101 (Main Campus Express)</span>
-                <span><i class="fas fa-clock"></i> Time: 7:00 AM - 2:00 PM</span>
-                <span><i class="fas fa-map-marker-alt"></i> Stops: 12 stops</span>
+
+        <div class="driver-info">
+            <div class="info-row">
+                <span><strong>Driver:</strong> @Model.DriverName</span>
+                <span><strong>Bus:</strong> @Model.BusNumber</span>
+            </div>
+            <div class="info-row">
+                <span><strong>Route:</strong> @Model.RouteName</span>
+                <span><strong>Shift:</strong> @Model.Shift</span>
             </div>
         </div>
-        
-        <div class="attendance-actions">
-            <button class="btn-checkin" onclick="markAttendance('Check In')">
-                <i class="fas fa-sign-in-alt"></i> Check In
-            </button>
-            <button class="btn-checkout" onclick="markAttendance('Check Out')">
-                <i class="fas fa-sign-out-alt"></i> Check Out
-            </button>
+
+        <div class="shift-info">
+            <h3><i class="fas fa-bus"></i> Today's Attendance</h3>
+            <div class="shift-detail">
+                <span>
+                    <strong>Status:</strong>
+                    @if (Model.HasCheckedOut)
+                    {
+                        <span class="status-completed">✅ Completed</span>
+                    }
+                    else if (Model.HasCheckedIn)
+                    {
+                        <span class="status-in-progress">🟡 In Progress</span>
+                    }
+                    else
+                    {
+                        <span class="status-pending">⚪ Not Started</span>
+                    }
+                </span>
+                <span><strong>Check In:</strong> @(string.IsNullOrEmpty(Model.CheckInTimeDisplay) ? "--:--" : Model.CheckInTimeDisplay)</span>
+                <span><strong>Check Out:</strong> @(string.IsNullOrEmpty(Model.CheckOutTimeDisplay) ? "--:--" : Model.CheckOutTimeDisplay)</span>
+            </div>
         </div>
-        
+
+        <div class="attendance-actions">
+            <form method="post">
+                @if (!Model.HasCheckedIn)
+                {
+                    <button type="submit" name="Action" value="checkin" class="btn-checkin">
+                        <i class="fas fa-sign-in-alt"></i> Check In
+                    </button>
+                }
+                else if (Model.HasCheckedIn && !Model.HasCheckedOut)
+                {
+                    <button type="submit" name="Action" value="checkout" class="btn-checkout">
+                        <i class="fas fa-sign-out-alt"></i> Check Out
+                    </button>
+                }
+                @if (Model.HasCheckedOut)
+                {
+                    <div class="completed-message">✅ Attendance completed for today</div>
+                }
+            </form>
+        </div>
+
         <div class="attendance-history">
-            <h4><i class="fas fa-history"></i> Recent Attendance</h4>
+            <h4><i class="fas fa-history"></i> Recent Attendance (Last 10 days)</h4>
             <table class="history-table">
                 <thead>
-                    <tr><th>Date</th><th>Check In</th><th>Check Out</th><th>Status</th></tr>
+                    <tr><th>Date</th><th>Check In</th><th>Check Out</th><th>Status</th><th>Remarks</th></tr>
                 </thead>
                 <tbody>
-                    <tr><td>May 13, 2026</td><td>06:58 AM</td><td>02:05 PM</td><td class="present">Present</td></tr>
-                    <tr><td>May 12, 2026</td><td>07:00 AM</td><td>02:00 PM</td><td class="present">Present</td></tr>
-                    <tr><td>May 11, 2026</td><td>07:15 AM</td><td>02:10 PM</td><td class="late">Late</td></tr>
+                    @foreach (var att in Model.AttendanceHistory)
+                    {
+                        <tr>
+                            <td>@att.Date.ToString("yyyy-MM-dd")</td>
+                            <td>@(att.CheckInTime?.ToString("hh:mm tt") ?? "--:--")</td>
+                            <td>@(att.CheckOutTime?.ToString("hh:mm tt") ?? "--:--")</td>
+                            <td class="@(att.Status == "Present" ? "present" : "late")">@att.Status</td>
+                            <td>@att.Remarks</td>
+                        </tr>
+                    }
                 </tbody>
             </table>
+        </div>
+
+        <div class="monthly-stats">
+            <h4><i class="fas fa-chart-line"></i> Monthly Statistics (@DateTime.Now.ToString("MMMM yyyy"))</h4>
+            <div class="stats-grid">
+                <div class="stat-box present"><span>Present</span><strong>@Model.PresentDays</strong></div>
+                <div class="stat-box late"><span>Late</span><strong>@Model.LateDays</strong></div>
+                <div class="stat-box absent"><span>Absent</span><strong>@Model.AbsentDays</strong></div>
+                <div class="stat-box total"><span>Total Days</span><strong>@Model.TotalWorkingDays</strong></div>
+            </div>
         </div>
     </div>
 </div>
 
 <style>
     .attendance-container {
-        max-width: 800px;
+        max-width: 900px;
         margin: 0 auto;
     }
+
     .attendance-card {
         background: white;
         border-radius: 20px;
         padding: 1.5rem;
     }
+
     .date-box {
         text-align: center;
         padding: 1rem;
@@ -66,68 +132,176 @@
         border-radius: 16px;
         margin-bottom: 1.5rem;
     }
+
     .date-day {
         font-size: 1.5rem;
         font-weight: bold;
     }
+
     .date-full {
         font-size: 0.9rem;
         opacity: 0.8;
     }
+
+    .driver-info {
+        background: #f0f4f8;
+        border-radius: 12px;
+        padding: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.25rem;
+    }
+
     .shift-info {
         background: #f5f5f5;
         border-radius: 16px;
         padding: 1rem;
         margin-bottom: 1.5rem;
     }
-    .shift-info h3 {
-        color: #0A1E3F;
-        margin-bottom: 0.5rem;
-    }
+
+        .shift-info h3 {
+            color: #0A1E3F;
+            margin-bottom: 0.5rem;
+        }
+
     .shift-detail {
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
     }
-    .shift-detail span {
-        font-size: 0.9rem;
-    }
+
     .attendance-actions {
-        display: flex;
-        gap: 1rem;
         margin-bottom: 1.5rem;
+        text-align: center;
     }
+
     .btn-checkin, .btn-checkout {
-        flex: 1;
-        padding: 0.75rem;
+        padding: 0.75rem 2rem;
         border: none;
         border-radius: 12px;
         font-weight: 600;
         cursor: pointer;
+        font-size: 1rem;
     }
+
     .btn-checkin {
         background: #27ae60;
         color: white;
     }
+
     .btn-checkout {
-        background: #e74c3c;
+        background: #e67e22;
         color: white;
     }
-    .attendance-history h4 {
-        color: #0A1E3F;
-        margin-bottom: 0.5rem;
+
+    .completed-message {
+        padding: 0.75rem;
+        background: #d4edda;
+        color: #155724;
+        border-radius: 12px;
+        font-weight: bold;
     }
+
+    .attendance-history h4, .monthly-stats h4 {
+        color: #0A1E3F;
+        margin-bottom: 0.75rem;
+    }
+
     .history-table {
         width: 100%;
         border-collapse: collapse;
     }
-    .history-table th, .history-table td {
-        padding: 0.5rem;
-        text-align: left;
-        border-bottom: 1px solid #eee;
+
+        .history-table th, .history-table td {
+            padding: 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+    .present {
+        color: #27ae60;
+        font-weight: bold;
     }
-    .present { color: #27ae60; font-weight: bold; }
-    .late { color: #e74c3c; font-weight: bold; }
+
+    .late {
+        color: #e74c3c;
+        font-weight: bold;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+    }
+
+    .stat-box {
+        text-align: center;
+        padding: 0.75rem;
+        border-radius: 12px;
+        background: #f5f5f5;
+    }
+
+        .stat-box span {
+            display: block;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .stat-box strong {
+            font-size: 1.5rem;
+            display: block;
+            margin-top: 0.25rem;
+        }
+
+        .stat-box.present strong {
+            color: #27ae60;
+        }
+
+        .stat-box.late strong {
+            color: #e67e22;
+        }
+
+        .stat-box.absent strong {
+            color: #e74c3c;
+        }
+
+        .stat-box.total strong {
+            color: #0A1E3F;
+        }
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+    }
+
+    .alert-success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+
+    .alert-danger {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+
+    .status-completed {
+        color: #27ae60;
+    }
+
+    .status-in-progress {
+        color: #e67e22;
+    }
+
+    .status-pending {
+        color: #6c757d;
+    }
 </style>
 
 <script>
@@ -135,9 +309,4 @@
     const now = new Date();
     document.getElementById('currentDay').innerText = days[now.getDay()];
     document.getElementById('currentDate').innerText = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-    
-    function markAttendance(type) {
-        const time = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-        alert(`${type} recorded at ${time}\n\nAttendance marked successfully!`);
-    }
 </script>
