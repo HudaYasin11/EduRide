@@ -1,0 +1,184 @@
+﻿@page
+@model EduRideCode.Pages.Account.SignupModel
+@{
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Sign Up | EduRide";
+    ViewData["PageTitle"] = "Create Account";
+    ViewData["PageSubtitle"] = "Join EduRide Campus Bus System";
+}
+
+<div class="signup-container">
+    <div class="signup-card">
+        <div class="signup-header">
+            <i class="fas fa-bus"></i>
+            <h2>Create Account</h2>
+            <p>Register as Student, Driver, or Admin</p>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+        {
+            <div class="alert alert-success">@Model.SuccessMessage</div>
+        }
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger">@Model.ErrorMessage</div>
+        }
+
+        <form method="post">
+            <div class="form-group">
+                <label><i class="fas fa-user"></i> Full Name</label>
+                <input type="text" name="FullName" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+                <label><i class="fas fa-envelope"></i> Email</label>
+                <input type="email" name="Email" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+                <label><i class="fas fa-lock"></i> Password</label>
+                <input type="password" name="Password" class="form-control" required />
+            </div>
+
+            <div class="form-group">
+                <label><i class="fas fa-user-tag"></i> Register As</label>
+                <select name="Role" class="form-control" required>
+                    <option value="">-- Select Role --</option>
+                    <option value="Student">Student</option>
+                    <option value="Driver">Driver</option>
+                    <option value="Admin">Admin</option>
+                </select>
+            </div>
+
+            <!-- Student-specific fields (shown when Student selected) -->
+            <div id="studentFields" style="display:none;">
+                <div class="form-group">
+                    <label><i class="fas fa-id-card"></i> Registration Number</label>
+                    <input type="text" name="RegistrationNumber" class="form-control" placeholder="e.g., 2023-CS-101" />
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-phone"></i> Phone Number</label>
+                    <input type="text" name="PhoneNumber" class="form-control" placeholder="03001234567" />
+                </div>
+            </div>
+
+            <!-- Driver-specific fields (shown when Driver selected) -->
+            <div id="driverFields" style="display:none;">
+                <div class="form-group">
+                    <label><i class="fas fa-id-card"></i> License Number</label>
+                    <input type="text" name="LicenseNumber" class="form-control" placeholder="e.g., LIC-12345" />
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-phone"></i> Phone Number</label>
+                    <input type="text" name="PhoneNumber" class="form-control" placeholder="03001234567" />
+                </div>
+                <div class="form-group">
+                    <label><i class="fas fa-calendar-alt"></i> Age</label>
+                    <input type="number" name="Age" class="form-control" placeholder="21-65" />
+                </div>
+            </div>
+
+            <button type="submit" class="btn-signup">Sign Up</button>
+        </form>
+
+        <div class="signup-footer">
+            <p>Already have an account? <a href="/Account/Login">Login here</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const roleSelect = document.querySelector('select[name="Role"]');
+    const studentFields = document.getElementById('studentFields');
+    const driverFields = document.getElementById('driverFields');
+
+    roleSelect.addEventListener('change', function() {
+        studentFields.style.display = 'none';
+        driverFields.style.display = 'none';
+
+        if (this.value === 'Student') {
+            studentFields.style.display = 'block';
+        } else if (this.value === 'Driver') {
+            driverFields.style.display = 'block';
+        }
+    });
+</script>
+
+<style>
+    .signup-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 80vh;
+    }
+
+    .signup-card {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        width: 100%;
+        max-width: 500px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+
+    .signup-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+        .signup-header i {
+            font-size: 3rem;
+            color: #FFD700;
+        }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #0A1E3F;
+            font-weight: 500;
+        }
+
+    .form-control, select.form-control {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+    }
+
+    .btn-signup {
+        width: 100%;
+        padding: 0.75rem;
+        background: #FFD700;
+        color: #0A1E3F;
+        border: none;
+        border-radius: 12px;
+        font-weight: bold;
+        cursor: pointer;
+        margin-top: 1rem;
+    }
+
+    .signup-footer {
+        text-align: center;
+        margin-top: 1.5rem;
+    }
+
+    .alert {
+        padding: 0.75rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+    }
+
+    .alert-success {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .alert-danger {
+        background: #f8d7da;
+        color: #721c24;
+    }
+</style>
