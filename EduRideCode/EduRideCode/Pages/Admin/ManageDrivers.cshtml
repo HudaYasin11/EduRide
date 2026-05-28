@@ -7,6 +7,16 @@
     ViewData["UserInitials"] = "AD";
 }
 
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success">@Model.SuccessMessage</div>
+}
+
 <!-- Add/Edit Driver Form -->
 <div class="form-card">
     <h3>@(Model.IsEdit ? "Edit Driver" : "Add New Driver")</h3>
@@ -16,43 +26,52 @@
 
         <div class="form-row">
             <div class="form-group">
-                <label>Full Name</label>
-                <input type="text" name="DriverName" placeholder="Driver Full Name" value="@Model.DriverName" required />
+                <label>Full Name *</label>
+                <input type="text" name="Name" class="form-control" value="@Model.Name" required />
             </div>
+
             <div class="form-group">
-                <label>Age</label>
-                <input type="number" name="DriverAge" placeholder="Age" value="@Model.DriverAge" required />
+                <label>Age *</label>
+                <input type="number" name="Age" class="form-control" value="@(Model.Age == 0 ? "" : Model.Age.ToString())" required />
             </div>
+
             <div class="form-group">
-                <label>License Number</label>
-                <input type="text" name="LicenseNumber" placeholder="License Number" value="@Model.LicenseNumber" required />
+                <label>License Number *</label>
+                <input type="text" name="LicenseNumber" class="form-control" value="@Model.LicenseNumber" required />
             </div>
         </div>
 
         <div class="form-row">
             <div class="form-group">
-                <label>Phone Number</label>
-                <input type="text" name="PhoneNumber" placeholder="Phone Number" value="@Model.PhoneNumber" required />
+                <label>Phone Number *</label>
+                <input type="text" name="PhoneNumber" class="form-control" value="@Model.PhoneNumber" required />
             </div>
+
             <div class="form-group">
-                <label>Address</label>
-                <input type="text" name="DriverAddress" placeholder="Address" value="@Model.DriverAddress" required />
+                <label>Address *</label>
+                <input type="text" name="Address" class="form-control" value="@Model.Address" required />
             </div>
+
             <div class="form-group">
                 <label>Assigned Bus</label>
-                <input type="text" name="AssignedBus" placeholder="Assigned Bus Number" value="@Model.AssignedBus" required />
+                <select name="AssignedBusId" class="form-select">
+                    <option value="0">-- Not Assigned --</option>
+                    @foreach (var bus in Model.Buses)
+                    {
+                        <option value="@bus.BusId" selected="@(Model.AssignedBusId == bus.BusId)">
+                            @bus.BusNumber
+                        </option>
+                    }
+                </select>
             </div>
         </div>
 
         <div class="form-row">
             <div class="form-group">
-                <label>Experience (Years)</label>
-                <input type="number" name="Experience" placeholder="Years of Experience" value="@Model.Experience" required />
+                <label>Salary (PKR) *</label>
+                <input type="number" name="Salary" class="form-control" value="@(Model.Salary == 0 ? "" : Model.Salary.ToString())" required />
             </div>
-            <div class="form-group">
-                <label>Salary (PKR)</label>
-                <input type="number" name="Salary" placeholder="Monthly Salary" value="@Model.Salary" required />
-            </div>
+
             <div class="form-group">
                 <label>Status</label>
                 <select name="Status" class="form-select">
@@ -85,7 +104,6 @@
                     <th>Phone</th>
                     <th>Address</th>
                     <th>Assigned Bus</th>
-                    <th>Experience</th>
                     <th>Salary</th>
                     <th>Status</th>
                     <th>Actions</th>
@@ -95,21 +113,30 @@
                 @foreach (var driver in Model.Drivers)
                 {
                     <tr>
-                        <td>@driver.Id</td>
+                        <td>@driver.DriverId</td>
                         <td>@driver.Name</td>
                         <td>@driver.Age</td>
                         <td>@driver.LicenseNumber</td>
                         <td>@driver.PhoneNumber</td>
                         <td>@driver.Address</td>
-                        <td>@driver.AssignedBus</td>
-                        <td>@driver.Experience years</td>
+                        <td>
+                            @if (driver.AssignedBusId > 0)
+                            {
+                                var bus = Model.Buses.FirstOrDefault(b => b.BusId == driver.AssignedBusId);
+                                @(bus?.BusNumber ?? "N/A")
+                            }
+                            else
+                            {
+                                <span class="text-muted">Not Assigned</span>
+                            }
+                        </td>
                         <td>₨ @driver.Salary.ToString("N0")</td>
                         <td class="@(driver.Status == "Active" ? "status-active" : (driver.Status == "Inactive" ? "status-inactive" : "status-leave"))">
                             @driver.Status
                         </td>
                         <td class="action-buttons">
-                            <a href="/Admin/ManageDrivers?editId=@driver.Id" class="btn-edit">Edit</a>
-                            <a href="/Admin/ManageDrivers?deleteId=@driver.Id" class="btn-delete" onclick="return confirm('Delete this driver?')">Delete</a>
+                            <a href="/Admin/ManageDrivers?editId=@driver.DriverId" class="btn-edit">Edit</a>
+                            <a href="/Admin/ManageDrivers?deleteId=@driver.DriverId" class="btn-delete" onclick="return confirm('Delete this driver?')">Delete</a>
                         </td>
                     </tr>
                 }
@@ -145,20 +172,18 @@
             font-size: 0.85rem;
         }
 
-        .form-group input,
-        .form-group select {
-            width: 100%;
-            padding: 0.75rem;
-            border: 2px solid #e0e0e0;
-            border-radius: 12px;
-            font-family: inherit;
-        }
+    .form-control, .form-select {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        font-family: inherit;
+    }
 
-            .form-group input:focus,
-            .form-group select:focus {
-                outline: none;
-                border-color: #FFD700;
-            }
+        .form-control:focus, .form-select:focus {
+            outline: none;
+            border-color: #FFD700;
+        }
 
     .btn-submit {
         background: #FFD700;
@@ -170,11 +195,6 @@
         font-weight: 600;
         margin-top: 0.5rem;
     }
-
-        .btn-submit:hover {
-            background: #E6C200;
-            transform: scale(1.02);
-        }
 
     .btn-cancel {
         background: #e0e0e0;
@@ -193,11 +213,10 @@
     .data-table {
         width: 100%;
         border-collapse: collapse;
-        min-width: 1000px;
+        min-width: 900px;
     }
 
-        .data-table th,
-        .data-table td {
+        .data-table th, .data-table td {
             padding: 0.75rem;
             text-align: left;
             border-bottom: 1px solid #eee;
@@ -221,13 +240,8 @@
         padding: 0.25rem 0.75rem;
         border-radius: 8px;
         text-decoration: none;
-        display: inline-block;
         font-size: 0.8rem;
     }
-
-        .btn-edit:hover {
-            background: #E6C200;
-        }
 
     .btn-delete {
         background: #e74c3c;
@@ -235,13 +249,8 @@
         padding: 0.25rem 0.75rem;
         border-radius: 8px;
         text-decoration: none;
-        display: inline-block;
         font-size: 0.8rem;
     }
-
-        .btn-delete:hover {
-            background: #c0392b;
-        }
 
     .status-active {
         color: #27ae60;
@@ -256,6 +265,28 @@
     .status-leave {
         color: #f39c12;
         font-weight: 600;
+    }
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+    }
+
+    .alert-danger {
+        background: #fee;
+        color: #e74c3c;
+        border: 1px solid #fcc;
+    }
+
+    .alert-success {
+        background: #e8f5e9;
+        color: #27ae60;
+        border: 1px solid #c8e6c9;
+    }
+
+    .text-muted {
+        color: #999;
     }
 
     @@media (max-width: 768px) {

@@ -1,10 +1,21 @@
 ﻿@page
 @model EduRideCode.Pages.Admin.AnalyticsModel
 @{
-    ViewData["Title"] = "Analytics & Reports";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+    ViewData["Title"] = "Analytics Dashboard";
     ViewData["PageTitle"] = "Analytics Dashboard";
     ViewData["PageSubtitle"] = "View insights and reports about your transit system";
     ViewData["UserInitials"] = "AD";
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
 }
 
 <!-- Date Range Filter -->
@@ -47,15 +58,15 @@
     <div class="summary-card">
         <div class="summary-icon"><i class="fas fa-users"></i></div>
         <div class="summary-info">
-            <div class="summary-number">@Model.TotalRiders</div>
-            <div class="summary-label">Total Riders (Period)</div>
+            <div class="summary-number">@Model.TotalDrivers</div>
+            <div class="summary-label">Total Drivers</div>
         </div>
     </div>
     <div class="summary-card">
-        <div class="summary-icon"><i class="fas fa-clock"></i></div>
+        <div class="summary-icon"><i class="fas fa-user-graduate"></i></div>
         <div class="summary-info">
-            <div class="summary-number">@Model.OnTimeRate%</div>
-            <div class="summary-label">On-Time Performance</div>
+            <div class="summary-number">@Model.TotalStudents</div>
+            <div class="summary-label">Total Students</div>
         </div>
     </div>
 </div>
@@ -63,7 +74,7 @@
 <!-- Charts Grid -->
 <div class="charts-grid">
     <div class="chart-card">
-        <h4><i class="fas fa-chart-line"></i> Daily Occupancy Trends</h4>
+        <h4><i class="fas fa-chart-line"></i> Weekly Occupancy Trends</h4>
         <canvas id="occupancyChart" style="max-height: 300px; width: 100%;"></canvas>
     </div>
     <div class="chart-card">
@@ -88,34 +99,34 @@
     <div class="stat-card">
         <div class="stat-info">
             <h3>AVERAGE OCCUPANCY</h3>
-            <div class="stat-number">@Model.AvgOccupancy%</div>
+            <div class="stat-number">@Model.AverageOccupancy%</div>
             <div class="stat-change">across all routes</div>
         </div>
         <div class="stat-icon"><i class="fas fa-chart-simple"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
-            <h3>PEAK HOUR</h3>
-            <div class="stat-number">@Model.PeakHour</div>
-            <div class="stat-change">highest ridership</div>
+            <h3>ON-TIME RATE</h3>
+            <div class="stat-number">@Model.OnTimeRate%</div>
+            <div class="stat-change">of trips on time</div>
         </div>
-        <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
-            <h3>MOST ACTIVE ROUTE</h3>
-            <div class="stat-number">@Model.MostActiveRoute</div>
-            <div class="stat-change">@Model.MostActiveRouteRiders riders/day</div>
+            <h3>PENDING COMPLAINTS</h3>
+            <div class="stat-number">@Model.PendingComplaints</div>
+            <div class="stat-change">@Model.ComplaintResolutionRate% resolution rate</div>
         </div>
-        <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+        <div class="stat-icon"><i class="fas fa-envelope"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
-            <h3>COMPLAINTS RESOLVED</h3>
-            <div class="stat-number">@Model.ComplaintResolution%</div>
-            <div class="stat-change">resolution rate</div>
+            <h3>UNPAID CHALLANS</h3>
+            <div class="stat-number">₨ @Model.TotalUnpaidAmount.ToString("N0")</div>
+            <div class="stat-change">@Model.UnpaidChallans pending challans</div>
         </div>
-        <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-icon"><i class="fas fa-receipt"></i></div>
     </div>
 </div>
 
@@ -123,23 +134,45 @@
 <div class="export-card">
     <h3><i class="fas fa-download"></i> Export Reports</h3>
     <div class="export-buttons">
-        <a href="/Admin/Analytics?export=pdf" class="btn-export pdf">
-            <i class="fas fa-file-pdf"></i> Export as PDF
-        </a>
-        <a href="/Admin/Analytics?export=excel" class="btn-export excel">
-            <i class="fas fa-file-excel"></i> Export as Excel
-        </a>
+        <form method="post" asp-page-handler="ExportAttendance" style="display: inline;">
+            <input type="hidden" name="startDate" value="@Model.StartDate" />
+            <input type="hidden" name="endDate" value="@Model.EndDate" />
+            <button type="submit" class="btn-export pdf">
+                <i class="fas fa-file-pdf"></i> Attendance Report
+            </button>
+        </form>
+
+        <form method="post" asp-page-handler="ExportChallan" style="display: inline;">
+            <input type="hidden" name="startDate" value="@Model.StartDate" />
+            <input type="hidden" name="endDate" value="@Model.EndDate" />
+            <button type="submit" class="btn-export excel">
+                <i class="fas fa-file-pdf"></i> Challan Report
+            </button>
+        </form>
+
+        <form method="post" asp-page-handler="ExportOccupancy" style="display: inline;">
+            <input type="hidden" name="startDate" value="@Model.StartDate" />
+            <input type="hidden" name="endDate" value="@Model.EndDate" />
+            <button type="submit" class="btn-export pdf">
+                <i class="fas fa-file-pdf"></i> Occupancy Report
+            </button>
+        </form>
+
         <button class="btn-export print" onclick="window.print()">
-            <i class="fas fa-print"></i> Print Report
+            <i class="fas fa-print"></i> Print Dashboard
         </button>
     </div>
 </div>
 
 <style>
-    .filter-card {
+    .filter-card, .summary-card, .chart-card, .stat-card, .export-card {
         background: white;
         border-radius: 20px;
         padding: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    .filter-card {
         margin-bottom: 2rem;
     }
 
@@ -163,25 +196,24 @@
         padding: 0.75rem;
         border: 2px solid #e0e0e0;
         border-radius: 12px;
-        font-family: inherit;
+    }
+
+    .btn-filter, .btn-reset {
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        cursor: pointer;
+        font-weight: 600;
     }
 
     .btn-filter {
         background: #FFD700;
         color: #0A1E3F;
         border: none;
-        padding: 0.75rem 1.5rem;
-        border-radius: 12px;
-        cursor: pointer;
-        font-weight: 600;
-        margin-right: 0.5rem;
     }
 
     .btn-reset {
         background: #e0e0e0;
         color: #666;
-        padding: 0.75rem 1.5rem;
-        border-radius: 12px;
         text-decoration: none;
         display: inline-block;
     }
@@ -194,13 +226,9 @@
     }
 
     .summary-card {
-        background: white;
-        border-radius: 20px;
-        padding: 1.5rem;
         display: flex;
         align-items: center;
         gap: 1rem;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
     }
 
     .summary-icon {
@@ -236,21 +264,14 @@
         margin-bottom: 2rem;
     }
 
-    .chart-card {
-        background: white;
-        border-radius: 20px;
-        padding: 1.5rem;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    .chart-card h4 {
+        color: #0A1E3F;
+        font-size: 1rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
     }
-
-        .chart-card h4 {
-            color: #0A1E3F;
-            font-size: 1rem;
-            margin-bottom: 1rem;
-            display: flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
 
     .stats-grid {
         display: grid;
@@ -260,9 +281,6 @@
     }
 
     .stat-card {
-        background: white;
-        border-radius: 20px;
-        padding: 1.5rem;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -280,9 +298,6 @@
     }
 
     .export-card {
-        background: white;
-        border-radius: 20px;
-        padding: 1.5rem;
         text-align: center;
     }
 
@@ -325,10 +340,23 @@
             color: white;
         }
 
-        .btn-export:hover {
-            opacity: 0.9;
-            transform: scale(1.02);
-        }
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+    }
+
+    .alert-danger {
+        background: #fee;
+        color: #e74c3c;
+        border: 1px solid #fcc;
+    }
+
+    .alert-success {
+        background: #e8f5e9;
+        color: #27ae60;
+        border: 1px solid #c8e6c9;
+    }
 
     @@media (max-width: 768px) {
         .summary-grid, .stats-grid {
@@ -349,12 +377,7 @@
             display: none;
         }
 
-        .main-content {
-            margin-left: 0;
-            padding: 0;
-        }
-
-        .chart-card, .summary-card, .stat-card {
+        .summary-card, .chart-card, .stat-card {
             break-inside: avoid;
         }
     }
@@ -363,19 +386,26 @@
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // Wait for page to load
-        document.addEventListener('DOMContentLoaded', function() {
+        // Parse data from Model with safe defaults
+        var occupancyLabels = @Html.Raw(Model.OccupancyLabels != null ? Model.OccupancyLabels : "[]");
+        var occupancyData = @Html.Raw(Model.OccupancyData != null ? Model.OccupancyData : "[]");
+        var routeLabels = @Html.Raw(Model.RouteDistributionLabels != null ? Model.RouteDistributionLabels : "[]");
+        var routeData = @Html.Raw(Model.RouteDistributionData != null ? Model.RouteDistributionData : "[]");
+        var busLabels = @Html.Raw(Model.BusOccupancyLabels != null ? Model.BusOccupancyLabels : "[]");
+        var busData = @Html.Raw(Model.BusOccupancyData != null ? Model.BusOccupancyData : "[]");
+        var weekLabels = @Html.Raw(Model.WeekLabels != null ? Model.WeekLabels : "[]");
+        var ridershipData = @Html.Raw(Model.WeeklyRidershipData != null ? Model.WeeklyRidershipData : "[]");
+        var onTimeData = @Html.Raw(Model.WeeklyOnTimeData != null ? Model.WeeklyOnTimeData : "[]");
 
         // 1. Occupancy Chart
-        const ctx1 = document.getElementById('occupancyChart');
-        if(ctx1) {
-        new Chart(ctx1, {
+        if (document.getElementById('occupancyChart')) {
+        new Chart(document.getElementById('occupancyChart'), {
         type: 'line',
         data: {
-        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        labels: occupancyLabels,
         datasets: [{
         label: 'Average Occupancy (%)',
-        data: [65, 72, 78, 82, 88, 45, 30],
+        data: occupancyData,
         borderColor: '#FFD700',
         backgroundColor: 'rgba(255,215,0,0.05)',
         borderWidth: 2,
@@ -388,15 +418,14 @@
         }
 
         // 2. Route Distribution Chart
-        const ctx2 = document.getElementById('routeChart');
-        if(ctx2) {
-        new Chart(ctx2, {
+        if (document.getElementById('routeChart')) {
+        new Chart(document.getElementById('routeChart'), {
         type: 'doughnut',
         data: {
-        labels: ['Route A', 'Route B', 'Route C', 'Route D'],
+        labels: routeLabels,
         datasets: [{
-        data: [35, 28, 22, 15],
-        backgroundColor: ['#FFD700', '#1A3A6B', '#0F2B4C', '#E6C200']
+        data: routeData,
+        backgroundColor: ['#FFD700', '#1A3A6B', '#0F2B4C', '#E6C200', '#2C5F8A']
         }]
         },
         options: { responsive: true, maintainAspectRatio: true }
@@ -404,15 +433,14 @@
         }
 
         // 3. Bus Occupancy Chart
-        const ctx3 = document.getElementById('busOccupancyChart');
-        if(ctx3) {
-        new Chart(ctx3, {
+        if (document.getElementById('busOccupancyChart')) {
+        new Chart(document.getElementById('busOccupancyChart'), {
         type: 'bar',
         data: {
-        labels: ['BUS-101', 'BUS-102', 'BUS-103', 'BUS-104', 'BUS-105'],
+        labels: busLabels,
         datasets: [{
         label: 'Occupancy (%)',
-        data: [85, 72, 68, 55, 42],
+        data: busData,
         backgroundColor: '#FFD700',
         borderRadius: 8
         }]
@@ -422,16 +450,15 @@
         }
 
         // 4. Weekly Trends Chart
-        const ctx4 = document.getElementById('weeklyTrendsChart');
-        if(ctx4) {
-        new Chart(ctx4, {
+        if (document.getElementById('weeklyTrendsChart')) {
+        new Chart(document.getElementById('weeklyTrendsChart'), {
         type: 'line',
         data: {
-        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+        labels: weekLabels,
         datasets: [
         {
         label: 'Ridership',
-        data: [12500, 13200, 14800, 15420],
+        data: ridershipData,
         borderColor: '#FFD700',
         backgroundColor: 'rgba(255,215,0,0.05)',
         borderWidth: 2,
@@ -440,7 +467,7 @@
         },
         {
         label: 'On-Time Rate (%)',
-        data: [92, 94, 95, 96],
+        data: onTimeData,
         borderColor: '#27ae60',
         borderWidth: 2,
         fill: false,
@@ -458,6 +485,5 @@
         }
         });
         }
-        });
     </script>
 }

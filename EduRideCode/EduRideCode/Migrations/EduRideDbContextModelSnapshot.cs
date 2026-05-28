@@ -370,6 +370,10 @@ namespace EduRideCode.Migrations
                     b.Property<decimal>("Salary")
                         .HasColumnType("decimal(65,30)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 

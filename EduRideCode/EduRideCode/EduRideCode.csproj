@@ -7,7 +7,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="DL\" />
+    <Compile Remove="DL\**" />
+    <Content Remove="DL\**" />
+    <EmbeddedResource Remove="DL\**" />
+    <None Remove="DL\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Pages\Account\" />
   </ItemGroup>
 

@@ -1,127 +1,260 @@
+using EduRideCode.BL;
+using EduRideCode.BL.Logging;
+using EduRideCode.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace EduRideCode.Pages.Admin
 {
     public class ManageRoutesModel : PageModel
     {
+        private readonly EduRideDbContext _context;
+        private readonly IAppLogger _logger;
+        private readonly RouteFinder _routeFinder;
+
+        public ManageRoutesModel(EduRideDbContext context, IAppLogger logger, RouteFinder routeFinder)
+        {
+            _context = context;
+            _logger = logger;
+            _routeFinder = routeFinder;
+        }
+
+        public List<EduRideCode.Models.Route> Routes { get; set; } = new List<EduRideCode.Models.Route>();
+        public List<Bus> Buses { get; set; } = new List<Bus>();
+
         public bool IsEdit { get; set; }
         public int EditId { get; set; }
         public string RouteNumber { get; set; } = "";
         public string RouteName { get; set; } = "";
-        public string BusNumber { get; set; } = "";
-        public string TotalTime { get; set; } = "";
-        public string StopsCount { get; set; } = "";
+        public string Shift { get; set; } = "";
+        public int TotalTime { get; set; }
+        public int NumberOfStops { get; set; }
+        public string ErrorMessage { get; set; } = "";
+        public string SuccessMessage { get; set; } = "";
 
-        public List<Route> Routes { get; set; } = new();
-
-        public void OnGet(int? editId, int? deleteId)
+        public async Task OnGetAsync(int? editId, int? deleteId)
         {
-            LoadRoutes();
+            await LoadDataAsync();
 
-            // Handle Delete
             if (deleteId.HasValue)
             {
-                Routes.RemoveAll(r => r.Id == deleteId.Value);
-                SaveRoutes();
-                LoadRoutes();
+                var route = await _context.Routes.FindAsync(deleteId.Value);
+                if (route != null)
+                {
+                    _context.Routes.Remove(route);
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Route {route.RouteNumber} deleted");
+                    SuccessMessage = $"Route {route.RouteNumber} deleted successfully";
+                    await LoadDataAsync();
+                }
             }
 
-            // Handle Edit - load data into form
             if (editId.HasValue)
             {
-                var route = Routes.FirstOrDefault(r => r.Id == editId.Value);
+                var route = await _context.Routes.FindAsync(editId.Value);
                 if (route != null)
                 {
                     IsEdit = true;
-                    EditId = route.Id;
-                    RouteNumber = route.RouteNumber;
-                    RouteName = route.RouteName;
-                    BusNumber = route.BusNumber;
+                    EditId = route.RouteId;
+                    RouteNumber = route.RouteNumber ?? "";
+                    RouteName = route.RouteName ?? "";
+                    Shift = route.Shift ?? "";
                     TotalTime = route.TotalTime;
-                    StopsCount = route.StopsCount;
+                    NumberOfStops = route.NumberOfStops;
                 }
             }
         }
 
-        public IActionResult OnPost()
+        public async Task<IActionResult> OnPostAsync()
         {
-            IsEdit = Request.Form["IsEdit"].ToString() == "True";
-            EditId = int.Parse(Request.Form["EditId"].ToString() == "" ? "0" : Request.Form["EditId"].ToString());
-            RouteNumber = Request.Form["RouteNumber"].ToString();
-            RouteName = Request.Form["RouteName"].ToString();
-            BusNumber = Request.Form["BusNumber"].ToString();
-            TotalTime = Request.Form["TotalTime"].ToString();
-            StopsCount = Request.Form["StopsCount"].ToString();
-
-            LoadRoutes();
-
-            if (IsEdit)
+            try
             {
-                var route = Routes.FirstOrDefault(r => r.Id == EditId);
-                if (route != null)
+                string isEditValue = Request.Form["IsEdit"].FirstOrDefault() ?? "False";
+                string editIdValue = Request.Form["EditId"].FirstOrDefault() ?? "0";
+                RouteNumber = Request.Form["RouteNumber"].FirstOrDefault() ?? "";
+                RouteName = Request.Form["RouteName"].FirstOrDefault() ?? "";
+                Shift = Request.Form["Shift"].FirstOrDefault() ?? "";
+                TotalTime = int.TryParse(Request.Form["TotalTime"].FirstOrDefault(), out int totalTime) ? totalTime : 0;
+                NumberOfStops = int.TryParse(Request.Form["NumberOfStops"].FirstOrDefault(), out int stops) ? stops : 0;
+
+                IsEdit = isEditValue == "True";
+                EditId = int.TryParse(editIdValue, out int editId) ? editId : 0;
+
+                // Validation
+                if (string.IsNullOrWhiteSpace(RouteNumber))
                 {
-                    route.RouteNumber = RouteNumber;
-                    route.RouteName = RouteName;
-                    route.BusNumber = BusNumber;
-                    route.TotalTime = TotalTime;
-                    route.StopsCount = StopsCount;
+                    ErrorMessage = "Route number is required";
+                    await LoadDataAsync();
+                    return Page();
                 }
-            }
-            else
-            {
-                int newId = Routes.Count > 0 ? Routes.Max(r => r.Id) + 1 : 1;
-                Routes.Add(new Route
+
+                if (string.IsNullOrWhiteSpace(RouteName))
                 {
-                    Id = newId,
-                    RouteNumber = RouteNumber,
-                    RouteName = RouteName,
-                    BusNumber = BusNumber,
-                    TotalTime = TotalTime,
-                    StopsCount = StopsCount
-                });
+                    ErrorMessage = "Route name is required";
+                    await LoadDataAsync();
+                    return Page();
+                }
+
+                if (string.IsNullOrWhiteSpace(Shift))
+                {
+                    ErrorMessage = "Shift is required (Morning/Evening)";
+                    await LoadDataAsync();
+                    return Page();
+                }
+
+                if (TotalTime <= 0)
+                {
+                    ErrorMessage = "Total time must be greater than 0";
+                    await LoadDataAsync();
+                    return Page();
+                }
+
+                if (NumberOfStops <= 0)
+                {
+                    ErrorMessage = "Number of stops must be greater than 0";
+                    await LoadDataAsync();
+                    return Page();
+                }
+
+                if (IsEdit)
+                {
+                    var route = await _context.Routes.FindAsync(EditId);
+                    if (route != null)
+                    {
+                        route.RouteNumber = RouteNumber;
+                        route.RouteName = RouteName;
+                        route.Shift = Shift;
+                        route.TotalTime = TotalTime;
+                        route.NumberOfStops = NumberOfStops;
+                        await _context.SaveChangesAsync();
+                        _logger.Information($"Route {route.RouteNumber} updated");
+                        SuccessMessage = $"Route {route.RouteNumber} updated successfully";
+                    }
+                }
+                else
+                {
+                    var existingRoute = await _context.Routes
+                        .FirstOrDefaultAsync(r => r.RouteNumber == RouteNumber);
+
+                    if (existingRoute != null)
+                    {
+                        ErrorMessage = "Route number already exists";
+                        await LoadDataAsync();
+                        return Page();
+                    }
+
+                    var newRoute = new EduRideCode.Models.Route
+                    {
+                        RouteNumber = RouteNumber,
+                        RouteName = RouteName,
+                        Shift = Shift,
+                        TotalTime = TotalTime,
+                        NumberOfStops = NumberOfStops,
+                        Status = "Active"
+                    };
+                    _context.Routes.Add(newRoute);
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Route {newRoute.RouteNumber} added");
+                    SuccessMessage = $"Route {newRoute.RouteNumber} added successfully";
+                }
+
+                await LoadDataAsync();
+
+                if (!IsEdit && string.IsNullOrEmpty(ErrorMessage))
+                {
+                    RouteNumber = "";
+                    RouteName = "";
+                    Shift = "";
+                    TotalTime = 0;
+                    NumberOfStops = 0;
+                }
+
+                return Page();
             }
-
-            SaveRoutes();
-            return RedirectToPage();
-        }
-
-        public IActionResult OnPostMerge()
-        {
-            string route1 = Request.Form["MergeRoute1"].ToString();
-            string route2 = Request.Form["MergeRoute2"].ToString();
-
-            if (!string.IsNullOrEmpty(route1) && !string.IsNullOrEmpty(route2))
+            catch (DbUpdateException ex)
             {
-                TempData["MergeMessage"] = $"Routes '{route1}' and '{route2}' have been merged successfully!";
+                _logger.Error(ex, "Database error while saving route");
+                ErrorMessage = $"Database error: {ex.InnerException?.Message ?? ex.Message}";
+                await LoadDataAsync();
+                return Page();
             }
-
-            return RedirectToPage();
-        }
-
-        private void LoadRoutes()
-        {
-            Routes = new List<Route>
+            catch (Exception ex)
             {
-                new Route { Id = 1, RouteNumber = "RTE-101", RouteName = "Main Campus Express", BusNumber = "BUS-101", TotalTime = "45", StopsCount = "8" },
-                new Route { Id = 2, RouteNumber = "RTE-102", RouteName = "City Shuttle", BusNumber = "BUS-102", TotalTime = "50", StopsCount = "10" },
-                new Route { Id = 3, RouteNumber = "RTE-103", RouteName = "Suburb Express", BusNumber = "BUS-103", TotalTime = "35", StopsCount = "6" }
-            };
+                _logger.Error(ex, "Error while saving route");
+                ErrorMessage = $"Error: {ex.Message}";
+                await LoadDataAsync();
+                return Page();
+            }
         }
 
-        private void SaveRoutes()
+        public async Task<IActionResult> OnPostMergeAsync()
         {
-        }
-    }
+            try
+            {
+                string route1IdValue = Request.Form["Route1Id"].FirstOrDefault() ?? "0";
+                string route2IdValue = Request.Form["Route2Id"].FirstOrDefault() ?? "0";
 
-    public class Route
-    {
-        public int Id { get; set; }
-        public string RouteNumber { get; set; } = "";
-        public string RouteName { get; set; } = "";
-        public string BusNumber { get; set; } = "";
-        public string TotalTime { get; set; } = "";
-        public string StopsCount { get; set; } = "";
+                int route1Id = int.TryParse(route1IdValue, out int r1) ? r1 : 0;
+                int route2Id = int.TryParse(route2IdValue, out int r2) ? r2 : 0;
+
+                if (route1Id == 0 || route2Id == 0)
+                {
+                    ErrorMessage = "Please select both routes to merge";
+                    await LoadDataAsync();
+                    return Page();
+                }
+
+                if (route1Id == route2Id)
+                {
+                    ErrorMessage = "Cannot merge a route with itself";
+                    await LoadDataAsync();
+                    return Page();
+                }
+
+                var route1 = await _context.Routes.FindAsync(route1Id);
+                var route2 = await _context.Routes.FindAsync(route2Id);
+
+                if (route1 == null || route2 == null)
+                {
+                    ErrorMessage = "Selected routes not found";
+                    await LoadDataAsync();
+                    return Page();
+                }
+
+                if (route1.Shift != route2.Shift)
+                {
+                    ErrorMessage = "Cannot merge routes with different shifts";
+                    await LoadDataAsync();
+                    return Page();
+                }
+
+                var mergedRoute = _routeFinder.MergeRoutes(route1, route2, 1);
+                _context.Routes.Add(mergedRoute);
+
+                route1.Status = "Merged";
+                route2.Status = "Merged";
+
+                await _context.SaveChangesAsync();
+
+                _logger.Information($"Routes {route1.RouteNumber} and {route2.RouteNumber} merged into {mergedRoute.RouteNumber}");
+                SuccessMessage = $"Routes '{route1.RouteNumber}' and '{route2.RouteNumber}' merged successfully into '{mergedRoute.RouteNumber}'";
+
+                await LoadDataAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error during route merge");
+                ErrorMessage = $"Merge error: {ex.Message}";
+                await LoadDataAsync();
+            }
+            return Page();
+        }
+
+        private async Task LoadDataAsync()
+        {
+            Routes = await _context.Routes.OrderBy(r => r.RouteId).ToListAsync();
+            Buses = await _context.Buses.ToListAsync();
+        }
     }
 }
-    
