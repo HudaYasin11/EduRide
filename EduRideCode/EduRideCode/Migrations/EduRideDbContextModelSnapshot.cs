@@ -296,7 +296,7 @@ namespace EduRideCode.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<int>("BusId")
+                    b.Property<int?>("BusId")
                         .HasColumnType("int");
 
                     b.Property<string>("ComplaintType")
@@ -320,7 +320,7 @@ namespace EduRideCode.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<int>("StudentId")
+                    b.Property<int?>("StudentId")
                         .HasColumnType("int");
 
                     b.HasKey("ComplaintId");
@@ -789,9 +789,7 @@ namespace EduRideCode.Migrations
                 {
                     b.HasOne("Bus", "Bus")
                         .WithMany()
-                        .HasForeignKey("BusId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("BusId");
 
                     b.HasOne("EduRideCode.Models.Route", "Route")
                         .WithMany()
@@ -801,9 +799,7 @@ namespace EduRideCode.Migrations
 
                     b.HasOne("EduRideCode.Models.Student", "Student")
                         .WithMany("Complaints")
-                        .HasForeignKey("StudentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("StudentId");
 
                     b.Navigation("Bus");
 
