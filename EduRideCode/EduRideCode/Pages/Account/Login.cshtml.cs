@@ -49,69 +49,52 @@ namespace EduRideCode.Pages.Account
             HttpContext.Session.SetString("UserEmail", user.Email);
             HttpContext.Session.SetString("UserRole", user.Role);
 
-            // For Driver role - get DriverId and store
+            // For Driver role - VERIFY driver exists in Drivers table
             if (user.Role == "Driver")
             {
                 var driver = await _context.Drivers
                     .FirstOrDefaultAsync(d => d.UserId == user.UserId);
 
-                if (driver != null)
+                if (driver == null)
                 {
-                    HttpContext.Session.SetInt32("DriverId", driver.DriverId);
-                    HttpContext.Session.SetString("DriverName", driver.Name);
-
-                    // DEBUG: Check if stored
-                    var testId = HttpContext.Session.GetInt32("DriverId");
-                    Console.WriteLine($"DriverId stored in session: {testId}");
-                }
-                else
-                {
-                    ErrorMessage = "Driver profile not found";
+                    ErrorMessage = "Driver profile not found. Please contact admin.";
                     return Page();
                 }
+
+                HttpContext.Session.SetInt32("DriverId", driver.DriverId);
+                HttpContext.Session.SetString("DriverName", driver.Name);
+                return RedirectToPage("/Driver/Dashboard");
             }
-            // For Student role
+            // For Student role - VERIFY student exists in Students table
             else if (user.Role == "Student")
             {
                 var student = await _context.Students
                     .FirstOrDefaultAsync(s => s.UserId == user.UserId);
 
-                if (student != null)
+                if (student == null)
                 {
-                    HttpContext.Session.SetInt32("StudentId", student.StudentId);
-                    HttpContext.Session.SetString("StudentName", student.Name);
-                    return RedirectToPage("/Student/Dashboard");
-                }
-                else
-                {
-                    ErrorMessage = "Student profile not found";
+                    ErrorMessage = "Student profile not found. Please contact admin.";
                     return Page();
                 }
+
+                HttpContext.Session.SetInt32("StudentId", student.StudentId);
+                HttpContext.Session.SetString("StudentName", student.Name);
+                return RedirectToPage("/Student/Dashboard");
             }
-            // For Admin role
+            // For Admin role - VERIFY admin exists in Admins table
             else if (user.Role == "Admin")
             {
                 var admin = await _context.Admins
                     .FirstOrDefaultAsync(a => a.UserId == user.UserId);
 
-                if (admin != null)
+                if (admin == null)
                 {
-                    HttpContext.Session.SetInt32("AdminId", admin.AdminId);
-                    HttpContext.Session.SetString("AdminName", admin.Name);
+                    ErrorMessage = "Admin profile not found. Please contact admin.";
+                    return Page();
                 }
-            }
 
-            // Redirect based on role
-            if (user.Role == "Driver")
-            {
-                return RedirectToPage("/Driver/Dashboard");
-            }
-            else if (user.Role == "Student")
-            {
-                return RedirectToPage("/Student/Dashboard");
-            }
-            else if (user.Role == "Admin")
-            {
+                HttpContext.Session.SetInt32("AdminId", admin.AdminId);
+                HttpContext.Session.SetString("AdminName", admin.Name);
                 return RedirectToPage("/Admin/Dashboard");
             }
 
