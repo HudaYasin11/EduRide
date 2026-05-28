@@ -8,8 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<EduRideDbContext>(options =>
     options.UseMySql(
-        "Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;",
-        ServerVersion.AutoDetect("Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;")
+        "Server=localhost;Database=EduRideDB;Uid=root;Pwd=Hud@933901;",
+        ServerVersion.AutoDetect("Server=localhost;Database=eduridedb;Uid=root;Pwd=Hud@933901;")
     ));
 builder.Services.AddScoped<IAppLogger>(sp =>
 {

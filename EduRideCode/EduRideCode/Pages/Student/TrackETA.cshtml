@@ -1,4 +1,5 @@
 ﻿@page
+@model EduRideCode.Pages.Student.TrackETAModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Live Tracking | EduRide";
@@ -8,89 +9,102 @@
 }
 
 <div class="route-selector">
-    <select id="routeSelect" class="route-dropdown" onchange="updateTracking()">
-        <option value="A">Route A - Main Campus Express</option>
-        <option value="B">Route B - City Shuttle</option>
-        <option value="C">Route C - Suburb Express</option>
-    </select>
-    <button class="btn-refresh" onclick="updateTracking()">
-        <i class="fas fa-sync-alt"></i> Refresh
-    </button>
+    <form method="post">
+        <select asp-for="SelectedRoute" class="route-dropdown">
+            <option value="">-- Select Route --</option>
+            @if (Model.Routes != null)
+            {
+                @foreach (var route in Model.Routes)
+                {
+                    <option value="@route.RouteName" selected="@(Model.SelectedRoute == route.RouteName)">@route.RouteName (@route.RouteNumber)</option>
+                }
+            }
+        </select>
+        <button type="submit" class="btn-refresh">
+            <i class="fas fa-sync-alt"></i> Track Bus
+        </button>
+    </form>
 </div>
 
-<div class="tracking-container">
-    <div class="map-container">
-        <div class="map-mockup">
-            <div class="map-bus" id="busIcon">
+@if (Model.BusLocation != null)
+{
+    <div class="tracking-container">
+        <!-- Map Container -->
+        <div class="map-container">
+            <div class="map-mockup">
+                <div class="map-bus" id="busIcon" style="left: @Model.BusLocation.Progress%;">
+                    <i class="fas fa-bus"></i>
+                </div>
+                <div class="map-stops">
+                    @if (Model.StopStatuses != null)
+                    {
+                        @foreach (var stop in Model.StopStatuses)
+                        {
+                            <div class="stop @stop.Status">
+                                @if (stop.Status == "current")
+                                {
+                                    <text>🚩</text>
+                                }
+                                else if (stop.Status == "completed")
+                                {
+
+                                    <text>✅</text>
+                                }
+                                else
+                                {
+
+                                    <text>📍</text>
+                                }
+                                @stop.StopName
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Bus Info Card -->
+        <div class="track-info-card">
+            <div class="bus-status-header">
                 <i class="fas fa-bus"></i>
+                <span>@Model.BusLocation.Status</span>
             </div>
-            <div class="map-stops">
-                <div class="stop completed">🏁 Main Campus</div>
-                <div class="stop completed">📍 Engineering Block</div>
-                <div class="stop current">🚩 Library</div>
-                <div class="stop">📍 Hostel</div>
-                <div class="stop">📍 City Station</div>
-                <div class="stop">🏁 University Chowk</div>
-            </div>
-        </div>
-    </div>
 
-    <div class="track-info-card">
-        <div class="bus-status-header">
-            <i class="fas fa-bus"></i>
-            <span id="busStatus">Bus is on time</span>
-        </div>
-        
-        <div class="progress-container">
-            <div class="progress-label">
-                <span>Journey Progress</span>
-                <span id="progressPercent">40%</span>
+            <div class="progress-container">
+                <div class="progress-label">
+                    <span>Journey Progress</span>
+                    <span id="progressPercent">@Model.BusLocation.Progress%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="progressFill" style="width: @Model.BusLocation.Progress%;"></div>
+                </div>
             </div>
-            <div class="progress-bar-bg">
-                <div class="progress-bar-fill" id="progressFill" style="width: 40%;"></div>
-            </div>
-        </div>
-        
-        <div class="location-info">
-            <div><strong>Current Location:</strong> <span id="currentLocation">Library</span></div>
-            <div><strong>Next Stop:</strong> <span id="nextStop">Hostel</span></div>
-            <div><strong>Distance to Next Stop:</strong> <span id="distance">1.2 km</span></div>
-        </div>
-        
-        <div class="eta-card">
-            <div class="eta-label">Estimated Arrival at Your Stop</div>
-            <div class="eta-value" id="etaValue">8-12 minutes</div>
-            <div class="eta-update">Last updated: <span id="lastUpdate">Just now</span></div>
-        </div>
-        
-        <div class="stop-list">
-            <h4><i class="fas fa-map-marker-alt"></i> Upcoming Stops</h4>
-            <div id="upcomingStops">
-                <div class="stop-item">📍 Hostel - 8 min</div>
-                <div class="stop-item">📍 City Station - 15 min</div>
-                <div class="stop-item">🏁 University Chowk - 22 min</div>
-            </div>
-        </div>
-    </div>
-</div>
 
-<div class="live-updates">
-    <h4><i class="fas fa-bell"></i> Live Updates</h4>
-    <div class="update-list">
-        <div class="update-item">
-            <span class="update-time">Just now</span>
-            <span class="update-msg">Bus is approaching Library</span>
-        </div>
-        <div class="update-item">
-            <span class="update-time">2 min ago</span>
-            <span class="update-msg">Bus left Engineering Block</span>
-        </div>
-        <div class="update-item">
-            <span class="update-time">5 min ago</span>
-            <span class="update-msg">Bus is running on schedule</span>
+            <div class="location-info">
+                <div><strong>Current Location:</strong> @Model.BusLocation.CurrentLocation</div>
+                <div><strong>Next Stop:</strong> @Model.BusLocation.NextStop</div>
+                <div><strong>ETA:</strong> <span class="eta-value">@Model.BusLocation.ETA minutes</span></div>
+            </div>
+
+            <div class="eta-card">
+                <div class="eta-label">Estimated Arrival at Your Stop</div>
+                <div class="eta-big">@Model.BusLocation.ETA minutes</div>
+                <div class="eta-unit">minutes</div>
+            </div>
+
+            <div class="bus-number-card">
+                <i class="fas fa-bus"></i> Bus Number: <strong>@Model.BusLocation.BusNumber</strong>
+            </div>
         </div>
     </div>
-</div>
+}
+else
+{
+    <div class="no-bus-message">
+        <i class="fas fa-bus-slash"></i>
+        <p>No active bus found for this route.</p>
+    </div>
+}
 
 <style>
     .route-selector {
@@ -103,6 +117,7 @@
         align-items: center;
         flex-wrap: wrap;
     }
+
     .route-dropdown {
         flex: 1;
         padding: 0.75rem;
@@ -110,6 +125,7 @@
         border-radius: 12px;
         font-size: 1rem;
     }
+
     .btn-refresh {
         background: #FFD700;
         color: #0A1E3F;
@@ -119,17 +135,20 @@
         font-weight: 600;
         cursor: pointer;
     }
+
     .tracking-container {
         display: grid;
         grid-template-columns: 1fr 1.2fr;
         gap: 1.5rem;
         margin-bottom: 1.5rem;
     }
+
     .map-container {
         background: white;
         border-radius: 20px;
         padding: 1.5rem;
     }
+
     .map-mockup {
         background: linear-gradient(135deg, #e8f0f8, #d4e4f0);
         border-radius: 16px;
@@ -137,10 +156,9 @@
         min-height: 400px;
         position: relative;
     }
+
     .map-bus {
         position: absolute;
-        left: 40%;
-        top: 45%;
         background: #FFD700;
         width: 50px;
         height: 50px;
@@ -149,13 +167,20 @@
         align-items: center;
         justify-content: center;
         box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-        transition: all 0.5s ease;
+        transition: left 0.5s ease;
         z-index: 10;
     }
-    .map-bus i {
-        font-size: 1.5rem;
-        color: #0A1E3F;
+
+        .map-bus i {
+            font-size: 1.5rem;
+            color: #0A1E3F;
+        }
+
+    .map-stops {
+        position: relative;
+        padding-top: 20px;
     }
+
     .stop {
         padding: 0.5rem;
         margin: 1rem 0;
@@ -165,14 +190,27 @@
         display: flex;
         align-items: center;
         gap: 0.5rem;
+        position: relative;
+        z-index: 5;
     }
-    .stop.completed { opacity: 0.6; background: #e0e0e0; }
-    .stop.current { background: #FFD700; color: #0A1E3F; font-weight: bold; }
+
+        .stop.completed {
+            opacity: 0.6;
+            background: #e0e0e0;
+        }
+
+        .stop.current {
+            background: #FFD700;
+            color: #0A1E3F;
+            font-weight: bold;
+        }
+
     .track-info-card {
         background: white;
         border-radius: 20px;
         padding: 1.5rem;
     }
+
     .bus-status-header {
         display: flex;
         align-items: center;
@@ -184,30 +222,36 @@
         padding-bottom: 0.5rem;
         border-bottom: 2px solid #FFD700;
     }
+
     .progress-container {
         margin-bottom: 1rem;
     }
+
     .progress-label {
         display: flex;
         justify-content: space-between;
         margin-bottom: 0.5rem;
         font-size: 0.85rem;
     }
+
     .progress-bar-bg {
         background: #e0e0e0;
         border-radius: 10px;
         height: 10px;
     }
+
     .progress-bar-fill {
         background: #FFD700;
         height: 100%;
         border-radius: 10px;
         transition: width 0.5s ease;
     }
+
     .location-info div {
         margin: 0.5rem 0;
         font-size: 0.9rem;
     }
+
     .eta-card {
         background: #0A1E3F;
         color: white;
@@ -216,104 +260,42 @@
         text-align: center;
         margin: 1rem 0;
     }
-    .eta-value {
-        font-size: 2rem;
+
+    .eta-big {
+        font-size: 2.5rem;
         font-weight: bold;
         color: #FFD700;
     }
-    .stop-list h4 {
-        margin-bottom: 0.5rem;
-        color: #0A1E3F;
+
+    .eta-unit {
+        font-size: 0.8rem;
+        opacity: 0.8;
     }
-    .stop-item {
-        padding: 0.5rem;
-        border-bottom: 1px solid #eee;
-        font-size: 0.9rem;
+
+    .bus-number-card {
+        background: #f5f5f5;
+        padding: 0.75rem;
+        border-radius: 12px;
+        text-align: center;
+        margin-top: 1rem;
     }
-    .live-updates {
+
+    .no-bus-message {
         background: white;
         border-radius: 20px;
-        padding: 1.5rem;
+        padding: 3rem;
+        text-align: center;
     }
-    .live-updates h4 {
-        color: #0A1E3F;
-        margin-bottom: 1rem;
-    }
-    .update-item {
-        display: flex;
-        gap: 1rem;
-        padding: 0.5rem 0;
-        border-bottom: 1px solid #eee;
-        font-size: 0.85rem;
-    }
-    .update-time {
-        color: #FFD700;
-        font-weight: bold;
-        min-width: 70px;
-    }
+
+        .no-bus-message i {
+            font-size: 3rem;
+            color: #FFD700;
+            margin-bottom: 1rem;
+        }
+
     @@media (max-width: 768px) {
         .tracking-container {
             grid-template-columns: 1fr;
         }
     }
 </style>
-
-<script>
-    const routeData = {
-        A: {
-            currentStop: "Library",
-            nextStop: "Hostel",
-            distance: "1.2 km",
-            eta: "8-12 minutes",
-            progress: 40,
-            status: "Bus is on time",
-            stops: ["Hostel - 8 min", "City Station - 15 min", "University Chowk - 22 min"]
-        },
-        B: {
-            currentStop: "City Station",
-            nextStop: "University Chowk",
-            distance: "2.5 km",
-            eta: "15-20 minutes",
-            progress: 25,
-            status: "Bus is running 5 minutes late",
-            stops: ["University Chowk - 8 min", "Main Campus - 15 min"]
-        },
-        C: {
-            currentStop: "Suburb Stop 1",
-            nextStop: "Suburb Stop 2",
-            distance: "3.0 km",
-            eta: "20-25 minutes",
-            progress: 15,
-            status: "Bus is on time",
-            stops: ["Suburb Stop 2 - 12 min", "Main Campus - 22 min"]
-        }
-    };
-    
-    function updateTracking() {
-        const route = document.getElementById('routeSelect').value;
-        const data = routeData[route];
-        
-        const busIcon = document.getElementById('busIcon');
-        if (busIcon) {
-            busIcon.style.left = data.progress + '%';
-        }
-        
-        document.getElementById('progressFill').style.width = data.progress + '%';
-        document.getElementById('progressPercent').innerText = data.progress + '%';
-        document.getElementById('currentLocation').innerText = data.currentStop;
-        document.getElementById('nextStop').innerText = data.nextStop;
-        document.getElementById('distance').innerText = data.distance;
-        document.getElementById('etaValue').innerText = data.eta;
-        document.getElementById('busStatus').innerHTML = '<i class="fas fa-bus"></i> ' + data.status;
-        
-        let upcomingHtml = '';
-        for(let i = 0; i < data.stops.length; i++) {
-            upcomingHtml += '<div class="stop-item">📍 ' + data.stops[i] + '</div>';
-        }
-        document.getElementById('upcomingStops').innerHTML = upcomingHtml;
-        document.getElementById('lastUpdate').innerHTML = 'Just now';
-    }
-    
-    updateTracking();
-    setInterval(updateTracking, 30000);
-</script>

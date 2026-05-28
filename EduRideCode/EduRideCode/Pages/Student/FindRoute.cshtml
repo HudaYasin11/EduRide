@@ -1,4 +1,5 @@
 ﻿@page
+@model EduRideCode.Pages.Student.FindRouteModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Find Route | EduRide";
@@ -12,27 +13,29 @@
         <form method="post">
             <div class="form-group">
                 <label><i class="fas fa-map-marker-alt"></i> Current Location *</label>
-                <select class="form-control">
+                <select asp-for="CurrentLocation" class="form-control" required>
                     <option value="">-- Select Current Location --</option>
-                    <option>Main Campus</option>
-                    <option>Engineering Block</option>
-                    <option>Library</option>
-                    <option>Hostel</option>
-                    <option>City Station</option>
-                    <option>University Chowk</option>
+                    @if (Model.LocationList != null)
+                    {
+                        @foreach (var loc in Model.LocationList)
+                        {
+                            <option value="@loc">@loc</option>
+                        }
+                    }
                 </select>
             </div>
 
             <div class="form-group">
                 <label><i class="fas fa-flag-checkered"></i> Destination *</label>
-                <select class="form-control">
+                <select asp-for="Destination" class="form-control" required>
                     <option value="">-- Select Destination --</option>
-                    <option>Main Campus</option>
-                    <option>Engineering Block</option>
-                    <option>Library</option>
-                    <option>Hostel</option>
-                    <option>City Station</option>
-                    <option>University Chowk</option>
+                    @if (Model.LocationList != null)
+                    {
+                        @foreach (var loc in Model.LocationList)
+                        {
+                            <option value="@loc">@loc</option>
+                        }
+                    }
                 </select>
             </div>
 
@@ -40,50 +43,46 @@
                 <label><i class="fas fa-sun"></i> Shift *</label>
                 <div class="shift-options">
                     <label class="shift-option">
-                        <input type="radio" name="Shift" checked> 🌅 Morning (7:00 AM - 4:00 PM)
+                        <input type="radio" asp-for="Shift" value="Morning" checked> 🌅 Morning (7:00 AM - 4:00 PM)
                     </label>
                     <label class="shift-option">
-                        <input type="radio" name="Shift"> 🌙 Evening (11:00 PM - 6:00 PM)
+                        <input type="radio" asp-for="Shift" value="Evening"> 🌙 Evening (11:00 PM - 6:00 PM)
                     </label>
                 </div>
             </div>
 
-            <button type="button" class="btn-find-route" onclick="alert('Route search results would appear here. Backend will be added later.')">
+            <button type="submit" class="btn-find-route">
                 <i class="fas fa-search"></i> Find Route
             </button>
         </form>
     </div>
 
-
-    <div class="route-results">
-        <h3><i class="fas fa-bus"></i> Available Routes</h3>
-        <div class="route-list">
-            <div class="route-item">
-                <div class="route-info">
-                    <div class="route-number">Route A-101</div>
-                    <div class="route-path">Main Campus → Engineering Block → Library → Hostel</div>
-                    <div class="route-time"><i class="fas fa-clock"></i> ETA: 8-10 minutes</div>
-                </div>
-                <button class="btn-view-details" onclick="alert('Route details: 4 stops, 8-10 min journey')">View Details</button>
-            </div>
-            <div class="route-item">
-                <div class="route-info">
-                    <div class="route-number">Route A-102</div>
-                    <div class="route-path">Main Campus → City Station → University Chowk</div>
-                    <div class="route-time"><i class="fas fa-clock"></i> ETA: 12-15 minutes</div>
-                </div>
-                <button class="btn-view-details" onclick="alert('Route details: 6 stops, 12-15 min journey')">View Details</button>
-            </div>
-            <div class="route-item">
-                <div class="route-info">
-                    <div class="route-number">Route B-201</div>
-                    <div class="route-path">City Station → Main Campus → Library</div>
-                    <div class="route-time"><i class="fas fa-clock"></i> ETA: 20-25 minutes</div>
-                </div>
-                <button class="btn-view-details" onclick="alert('Route details: 8 stops, 20-25 min journey')">View Details</button>
+    @if (Model.SearchResults != null && Model.SearchResults.Any())
+    {
+        <div class="route-results">
+            <h3><i class="fas fa-bus"></i> Available Routes</h3>
+            <div class="route-list">
+                @foreach (var route in Model.SearchResults)
+                {
+                    <div class="route-item">
+                        <div class="route-info">
+                            <div class="route-number">@route.RouteNo</div>
+                            <div class="route-path">@route.RoutePath</div>
+                            <div class="route-time"><i class="fas fa-clock"></i> ETA: @route.ETA</div>
+                        </div>
+                        <button class="btn-view-details" onclick="alert('Route details for @route.RouteName')">View Details</button>
+                    </div>
+                }
             </div>
         </div>
-    </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="error-message">
+            <i class="fas fa-exclamation-triangle"></i> @TempData["ErrorMessage"]
+        </div>
+    }
 </div>
 
 <style>
@@ -92,20 +91,24 @@
         grid-template-columns: 1fr 1.5fr;
         gap: 1.5rem;
     }
+
     .route-form-card, .route-results {
         background: white;
         border-radius: 20px;
         padding: 1.5rem;
     }
+
     .form-group {
         margin-bottom: 1.25rem;
     }
-    .form-group label {
-        display: block;
-        margin-bottom: 0.5rem;
-        font-weight: 500;
-        color: #0A1E3F;
-    }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #0A1E3F;
+        }
+
     .form-control {
         width: 100%;
         padding: 0.75rem;
@@ -113,16 +116,19 @@
         border-radius: 12px;
         font-size: 1rem;
     }
+
     .shift-options {
         display: flex;
         gap: 1rem;
         flex-wrap: wrap;
     }
+
     .shift-option {
         display: flex;
         align-items: center;
         gap: 0.5rem;
     }
+
     .btn-find-route {
         width: 100%;
         padding: 0.75rem;
@@ -133,13 +139,16 @@
         font-weight: 600;
         cursor: pointer;
     }
+
     .route-results h3 {
         color: #0A1E3F;
         margin-bottom: 1rem;
     }
+
     .route-list {
         margin-top: 1rem;
     }
+
     .route-item {
         display: flex;
         justify-content: space-between;
@@ -147,20 +156,24 @@
         padding: 1rem;
         border-bottom: 1px solid #eee;
     }
+
     .route-number {
         font-weight: bold;
         font-size: 1.1rem;
         color: #0A1E3F;
     }
+
     .route-path {
         font-size: 0.85rem;
         color: gray;
         margin: 0.25rem 0;
     }
+
     .route-time {
         font-size: 0.8rem;
         color: #27ae60;
     }
+
     .btn-view-details {
         background: #0A1E3F;
         color: white;
@@ -169,6 +182,16 @@
         border-radius: 8px;
         cursor: pointer;
     }
+
+    .error-message {
+        background: #fee;
+        color: #e74c3c;
+        padding: 1rem;
+        border-radius: 12px;
+        margin-top: 1rem;
+        text-align: center;
+    }
+
     @@media (max-width: 768px) {
         .find-route-container {
             grid-template-columns: 1fr;

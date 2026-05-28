@@ -5,7 +5,7 @@
         public int ComplaintId { get; set; }
         public int StudentId { get; set; }
         public int RouteId { get; set; }
-        public int BusId { get; set; }
+        public int? BusId { get; set; }
         public string ComplaintType { get; set; } 
         public string Description { get; set; }
         public string Status { get; set; }  

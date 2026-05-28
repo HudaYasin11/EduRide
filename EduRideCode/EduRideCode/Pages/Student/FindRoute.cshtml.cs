@@ -1,10 +1,17 @@
+using EduRideCode.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace EduRideCode.Pages.Student
 {
-    public class RouteFinderModel : PageModel
+    public class FindRouteModel : PageModel
     {
+        private readonly EduRideDbContext _context;
+
         [BindProperty]
         public string CurrentLocation { get; set; }
 
@@ -17,48 +24,81 @@ namespace EduRideCode.Pages.Student
         public List<RouteResult> SearchResults { get; set; }
         public List<string> LocationList { get; set; }
 
-        public void OnGet()
+        public FindRouteModel(EduRideDbContext context)
         {
-            LocationList = new List<string>
-            {
-                "Karim Block", "Hostel Gate", "Main Library",
-                "Civil Department", "University Gate 1", "Mall Road"
-            };
-            SearchResults = new List<RouteResult>();
+            _context = context;
         }
 
-        public IActionResult OnPost()
+        public async Task OnGetAsync()
         {
-            LocationList = new List<string>
-            {
-                "Karim Block", "Hostel Gate", "Main Library",
-                "Civil Department", "University Gate 1", "Mall Road"
-            };
+            // Load locations from database stops
+            LocationList = await _context.BusStops
+                .Select(s => s.StopName)
+                .Distinct()
+                .ToListAsync();
+        }
 
-            if (string.IsNullOrEmpty(CurrentLocation))
+        public async Task<IActionResult> OnPostAsync()
+        {
+            if (string.IsNullOrEmpty(CurrentLocation) || string.IsNullOrEmpty(Destination))
             {
-                ModelState.AddModelError("", "Current location cannot be empty");
+                TempData["ErrorMessage"] = "Please select both current location and destination";
                 return Page();
             }
 
-            if (string.IsNullOrEmpty(Destination))
+            if (CurrentLocation == Destination)
             {
-                ModelState.AddModelError("", "Destination cannot be empty");
+                TempData["ErrorMessage"] = "Current location and destination cannot be the same";
                 return Page();
             }
 
-            if (string.IsNullOrEmpty(Shift))
+            // Load locations
+            LocationList = await _context.BusStops.Select(s => s.StopName).Distinct().ToListAsync();
+
+            // Search for routes that include both stops
+            var allRoutes = await _context.Routes
+                .Include(r => r.Stops)
+                .ThenInclude(rs => rs.Stop)
+                .Where(r => r.Status == "Active" && (string.IsNullOrEmpty(Shift) || r.Shift == Shift))
+                .ToListAsync();
+
+            SearchResults = new List<RouteResult>();
+
+            foreach (var route in allRoutes)
             {
-                ModelState.AddModelError("", "Shift must be selected");
-                return Page();
+                var stopNames = route.Stops?
+                    .OrderBy(s => s.StopOrder)
+                    .Select(s => s.Stop?.StopName ?? "")
+                    .Where(s => !string.IsNullOrEmpty(s))
+                    .ToList() ?? new List<string>();
+
+                if (stopNames.Contains(CurrentLocation) && stopNames.Contains(Destination))
+                {
+                    int fromIndex = stopNames.IndexOf(CurrentLocation);
+                    int toIndex = stopNames.IndexOf(Destination);
+                    int stopsCount = System.Math.Abs(toIndex - fromIndex);
+
+                    // Calculate ETA based on distance
+                    double totalDistance = route.Stops?
+                        .Where(s => s.StopOrder >= System.Math.Min(fromIndex, toIndex) && s.StopOrder <= System.Math.Max(fromIndex, toIndex))
+                        .Sum(s => s.DistanceFromPrevious) ?? 5.0;
+
+                    int etaMinutes = (int)(totalDistance / 30 * 60);
+
+                    SearchResults.Add(new RouteResult
+                    {
+                        RouteNo = route.RouteNumber,
+                        RouteName = route.RouteName,
+                        ETA = $"{etaMinutes}-{etaMinutes + 5} minutes",
+                        Stops = stopsCount
+                    });
+                }
             }
 
-            SearchResults = new List<RouteResult>
+            if (SearchResults.Count == 0)
             {
-                new RouteResult { RouteNo = "R-101", RouteName = "Canal Bank Route", ETA = "25 mins", Stops = 8 },
-                new RouteResult { RouteNo = "R-102", RouteName = "Ferozpur Road Route", ETA = "35 mins", Stops = 12 },
-                new RouteResult { RouteNo = "R-103", RouteName = "Model Town Route", ETA = "20 mins", Stops = 6 }
-            };
+                TempData["ErrorMessage"] = "No routes found for the selected locations";
+            }
 
             return Page();
         }
@@ -68,8 +108,8 @@ namespace EduRideCode.Pages.Student
     {
         public string RouteNo { get; set; }
         public string RouteName { get; set; }
+        public string RoutePath { get; set; }
         public string ETA { get; set; }
         public int Stops { get; set; }
     }
 }
-
