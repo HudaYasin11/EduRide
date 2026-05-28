@@ -1,66 +1,153 @@
+using EduRideCode.BL.Logging;
+using EduRideCode.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
 
 namespace EduRideCode.Pages.Admin
 {
     public class ViewComplaintsModel : PageModel
     {
-        public List<Complaint> Complaints { get; set; } = new();
+        private readonly EduRideDbContext _context;
+        private readonly IAppLogger _logger;
 
-        public void OnGet(string status, string type, int? resolveId)
+        public ViewComplaintsModel(EduRideDbContext context, IAppLogger logger)
         {
-            LoadComplaints();
+            _context = context;
+            _logger = logger;
+        }
+
+        public List<Complaint> Complaints { get; set; } = new List<Complaint>();
+        public string FilterStatus { get; set; } = "";
+        public string FilterType { get; set; } = "";
+        public string ErrorMessage { get; set; } = "";
+        public string SuccessMessage { get; set; } = "";
+
+        // For response modal
+        public int SelectedComplaintId { get; set; }
+        public string SelectedComplaintDescription { get; set; } = "";
+        public string SelectedComplaintType { get; set; } = "";
+        public string SelectedStudentName { get; set; } = "";
+
+        public async Task OnGetAsync(string status, string type, int? resolveId, int? viewId)
+        {
+            FilterStatus = status ?? "";
+            FilterType = type ?? "";
+
+            await LoadComplaintsAsync();
 
             // Handle Resolve
             if (resolveId.HasValue)
             {
-                var complaint = Complaints.FirstOrDefault(c => c.Id == resolveId.Value);
-                if (complaint != null)
+                var complaint = await _context.Complaints.FindAsync(resolveId.Value);
+                if (complaint != null && complaint.Status != "Resolved")
                 {
                     complaint.Status = "Resolved";
-                    SaveComplaints();
-                    LoadComplaints();
+                    complaint.ResolvedAt = DateTime.Now;
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Complaint #{complaint.ComplaintId} resolved");
+                    SuccessMessage = "Complaint marked as resolved successfully";
+                    await LoadComplaintsAsync();
                 }
             }
 
-            // Apply filters
-            if (!string.IsNullOrEmpty(status))
+            // Handle View Details
+            if (viewId.HasValue)
             {
-                Complaints = Complaints.Where(c => c.Status == status).ToList();
+                var complaint = await _context.Complaints
+                    .Include(c => c.Student)
+                    .FirstOrDefaultAsync(c => c.ComplaintId == viewId.Value);
+
+                if (complaint != null)
+                {
+                    SelectedComplaintId = complaint.ComplaintId;
+                    SelectedComplaintDescription = complaint.Description ?? "";
+                    SelectedComplaintType = complaint.ComplaintType ?? "";
+                    SelectedStudentName = complaint.Student?.Name ?? "Unknown Student";
+                }
+            }
+        }
+
+        public async Task<IActionResult> OnPostRespondAsync(int complaintId, string response)
+        {
+            try
+            {
+                var complaint = await _context.Complaints.FindAsync(complaintId);
+                if (complaint != null)
+                {
+                    complaint.AdminResponse = response;
+                    if (complaint.Status == "Pending")
+                    {
+                        complaint.Status = "In Progress";
+                    }
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Response added to complaint #{complaintId}");
+                    SuccessMessage = "Response added successfully";
+                }
+                else
+                {
+                    ErrorMessage = "Complaint not found";
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.Error(ex, "Error adding response to complaint");
+                ErrorMessage = $"Error: {ex.Message}";
             }
 
-            if (!string.IsNullOrEmpty(type))
+            await LoadComplaintsAsync();
+            return RedirectToPage(new { status = FilterStatus, type = FilterType });
+        }
+
+        public async Task<IActionResult> OnPostBulkResolveAsync(List<int> complaintIds)
+        {
+            try
             {
-                Complaints = Complaints.Where(c => c.Type == type).ToList();
+                int resolvedCount = 0;
+                foreach (var id in complaintIds)
+                {
+                    var complaint = await _context.Complaints.FindAsync(id);
+                    if (complaint != null && complaint.Status != "Resolved")
+                    {
+                        complaint.Status = "Resolved";
+                        complaint.ResolvedAt = DateTime.Now;
+                        resolvedCount++;
+                    }
+                }
+                await _context.SaveChangesAsync();
+                _logger.Information($"Bulk resolved {resolvedCount} complaints");
+                SuccessMessage = $"{resolvedCount} complaints resolved successfully";
             }
-        }
-
-        private void LoadComplaints()
-        {
-            Complaints = new List<Complaint>
+            catch (Exception ex)
             {
-                new Complaint { Id = 1, StudentName = "Ali Raza", Route = "Route A", Type = "Bus Late", Description = "Bus was 25 minutes late today, causing me to miss my class", Status = "Pending", SubmittedDate = "2026-05-12" },
-                new Complaint { Id = 2, StudentName = "Sara Khan", Route = "Route B", Type = "Overcrowded", Description = "Bus was extremely crowded, no seats available and people were standing", Status = "Pending", SubmittedDate = "2026-05-11" },
-                new Complaint { Id = 3, StudentName = "Bilal Ahmed", Route = "Route C", Type = "Driver Behavior", Description = "Driver was rude and misbehaved with students", Status = "Resolved", SubmittedDate = "2026-05-10" },
-                new Complaint { Id = 4, StudentName = "Fatima Zafar", Route = "Route A", Type = "Missed Stop", Description = "Driver missed my stop, I had to walk back", Status = "Pending", SubmittedDate = "2026-05-09" },
-                new Complaint { Id = 5, StudentName = "Hamza Ali", Route = "Route D", Type = "Other", Description = "Air conditioning not working inside the bus", Status = "Resolved", SubmittedDate = "2026-05-08" }
-            };
+                _logger.Error(ex, "Error in bulk resolve");
+                ErrorMessage = $"Error: {ex.Message}";
+            }
+
+            await LoadComplaintsAsync();
+            return RedirectToPage(new { status = FilterStatus, type = FilterType });
         }
 
-        private void SaveComplaints()
+        private async Task LoadComplaintsAsync()
         {
-        }
-    }
+            var query = _context.Complaints
+                .Include(c => c.Student)
+                .Include(c => c.Route)
+                .Include(c => c.Bus)
+                .OrderByDescending(c => c.CreatedAt)
+                .AsQueryable();
 
-    public class Complaint
-    {
-        public int Id { get; set; }
-        public string StudentName { get; set; } = "";
-        public string Route { get; set; } = "";
-        public string Type { get; set; } = "";
-        public string Description { get; set; } = "";
-        public string Status { get; set; } = "";
-        public string SubmittedDate { get; set; } = "";
-    
+            if (!string.IsNullOrEmpty(FilterStatus))
+            {
+                query = query.Where(c => c.Status == FilterStatus);
+            }
+
+            if (!string.IsNullOrEmpty(FilterType))
+            {
+                query = query.Where(c => c.ComplaintType == FilterType);
+            }
+
+            Complaints = await query.ToListAsync();
+        }
     }
 }

@@ -4,7 +4,9 @@ using EduRideCode.BL.Logging;
 using EduRideCode.Services;
 using Microsoft.EntityFrameworkCore;
 
+
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<EduRideCode.Services.ReportGenerator>();
 
 // ==========================================
 // DATABASE CONTEXT (Entity Framework)
@@ -31,7 +33,7 @@ builder.Services.AddScoped<DBHelper>();
 builder.Services.AddScoped<Validator>();
 builder.Services.AddScoped<ETACalculator>();
 builder.Services.AddScoped<RouteFinder>();
-builder.Services.AddScoped<ReportGenerator>();
+builder.Services.AddScoped<EduRideCode.Services.ReportGenerator>();
 builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<ChallanService>();
 builder.Services.AddScoped<AttendanceService>();

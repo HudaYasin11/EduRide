@@ -3,139 +3,188 @@
 @{
     ViewData["Title"] = "View Complaints";
     ViewData["PageTitle"] = "View Complaints";
-    ViewData["PageSubtitle"] = "Review and respond to student/driver complaints";
+    ViewData["PageSubtitle"] = "Review and respond to student complaints";
     ViewData["UserInitials"] = "AD";
+}
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success">@Model.SuccessMessage</div>
 }
 
 <!-- Filter Section -->
 <div class="filter-card">
-    <form method="get">
+    <form method="get" class="filter-form">
         <div class="filter-row">
             <div class="filter-group">
                 <label>Filter by Status</label>
-                <select name="status" class="filter-select">
+                <select name="status" class="filter-select" onchange="this.form.submit()">
                     <option value="">All</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Resolved">Resolved</option>
+                    <option value="Pending" selected="@(Model.FilterStatus == "Pending")">Pending</option>
+                    <option value="In Progress" selected="@(Model.FilterStatus == "In Progress")">In Progress</option>
+                    <option value="Resolved" selected="@(Model.FilterStatus == "Resolved")">Resolved</option>
                 </select>
             </div>
             <div class="filter-group">
                 <label>Filter by Type</label>
-                <select name="type" class="filter-select">
+                <select name="type" class="filter-select" onchange="this.form.submit()">
                     <option value="">All Types</option>
-                    <option value="Bus Late">Bus Late</option>
-                    <option value="Overcrowded">Overcrowded</option>
-                    <option value="Driver Behavior">Driver Behavior</option>
-                    <option value="Missed Stop">Missed Stop</option>
-                    <option value="Other">Other</option>
+                    <option value="Bus Late" selected="@(Model.FilterType == "Bus Late")">Bus Late</option>
+                    <option value="Overcrowded" selected="@(Model.FilterType == "Overcrowded")">Overcrowded</option>
+                    <option value="Driver Behavior" selected="@(Model.FilterType == "Driver Behavior")">Driver Behavior</option>
+                    <option value="Missed Stop" selected="@(Model.FilterType == "Missed Stop")">Missed Stop</option>
+                    <option value="Route Issue" selected="@(Model.FilterType == "Route Issue")">Route Issue</option>
+                    <option value="Other" selected="@(Model.FilterType == "Other")">Other</option>
                 </select>
             </div>
             <div class="filter-group">
                 <label>&nbsp;</label>
-                <button type="submit" class="btn-filter">Apply Filter</button>
-                <a href="/Admin/ViewComplaints" class="btn-reset">Reset</a>
+                <a href="/Admin/ViewComplaints" class="btn-reset">Reset Filters</a>
             </div>
         </div>
     </form>
+</div>
+
+<!-- Bulk Actions -->
+<div class="bulk-actions">
+    <button class="btn-bulk" onclick="selectAll()">Select All</button>
+    <button class="btn-bulk" onclick="deselectAll()">Deselect All</button>
+    <button class="btn-bulk-resolve" onclick="bulkResolve()">Bulk Resolve Selected</button>
 </div>
 
 <!-- Complaints List Table -->
 <div class="table-card">
     <h3>Complaints List</h3>
     <div class="table-responsive">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Student Name</th>
-                    <th>Route</th>
-                    <th>Type</th>
-                    <th>Description</th>
-                    <th>Status</th>
-                    <th>Submitted Date</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var complaint in Model.Complaints)
-                {
+        <form id="bulkForm" method="post" asp-page-handler="BulkResolve">
+            <table class="data-table">
+                <thead>
                     <tr>
-                        <td>@complaint.Id</td>
-                        <td>@complaint.StudentName</td>
-                        <td>@complaint.Route</td>
-                        <td>@complaint.Type</td>
-                        <td class="desc-cell">@complaint.Description</td>
-                        <td class="@(complaint.Status == "Resolved" ? "status-resolved" : "status-pending")">
-                            @complaint.Status
-                        </td>
-                        <td>@complaint.SubmittedDate</td>
-                        <td class="action-buttons">
-                            <button type="button" class="btn-view" onclick="viewComplaint(@complaint.Id)">View Details</button>
-                            @if (complaint.Status != "Resolved")
-                            {
-                                <a href="/Admin/ViewComplaints?resolveId=@complaint.Id" class="btn-resolve" onclick="return confirm('Mark this complaint as resolved?')">Resolve</a>
-                            }
-                        </td>
+                        <th style="width: 40px;"><input type="checkbox" id="selectAllCheckbox" onclick="toggleAll()" /></th>
+                        <th>ID</th>
+                        <th>Student Name</th>
+                        <th>Route</th>
+                        <th>Bus</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Status</th>
+                        <th>Submitted Date</th>
+                        <th>Admin Response</th>
+                        <th>Actions</th>
                     </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var complaint in Model.Complaints)
+                    {
+                        <tr class="@(complaint.Status == "Resolved" ? "resolved-row" : "")">
+                            <td>
+                                @if (complaint.Status != "Resolved")
+                                {
+                                    <input type="checkbox" name="complaintIds" value="@complaint.ComplaintId" class="complaint-checkbox" />
+                                }
+                            </td>
+                            <td>@complaint.ComplaintId</td>
+                            <td>@(complaint.Student?.Name ?? "Unknown")</td>
+                            <td>@(complaint.Route?.RouteNumber ?? "N/A")</td>
+                            <td>@(complaint.Bus?.BusNumber ?? "N/A")</td>
+                            <td>@complaint.ComplaintType</td>
+                            <td class="desc-cell">@complaint.Description</td>
+                            <td class="@(complaint.Status == "Resolved" ? "status-resolved" : (complaint.Status == "In Progress" ? "status-progress" : "status-pending"))">
+                                @complaint.Status
+                            </td>
+                            <td>@complaint.CreatedAt.ToString("yyyy-MM-dd")</td>
+                            <td class="response-cell">@(string.IsNullOrEmpty(complaint.AdminResponse) ? "No response yet" : complaint.AdminResponse)</td>
+                            <td class="action-buttons">
+                                <button type="button" class="btn-view" onclick="viewComplaint(@complaint.ComplaintId, '@complaint.ComplaintType', '@complaint.Description?.Replace("'", "\\'")', '@(complaint.Student?.Name ?? "Unknown")')">View Details</button>
+
+                                @if (complaint.Status != "Resolved")
+                                {
+                                    <button type="button" class="btn-respond" onclick="showResponseModal(@complaint.ComplaintId)">Respond</button>
+                                    <a href="/Admin/ViewComplaints?resolveId=@complaint.ComplaintId&status=@Model.FilterStatus&type=@Model.FilterType" class="btn-resolve" onclick="return confirm('Resolve this complaint?')">Resolve</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </form>
     </div>
 </div>
 
-<!-- Complaint Details Modal -->
-<div id="complaintModal" class="modal" style="display:none;">
+<!-- Response Modal -->
+<div id="responseModal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-reply"></i> Add Response</h3>
+            <span class="close" onclick="closeModal()">&times;</span>
+        </div>
+        <form method="post" asp-page-handler="Respond">
+            <input type="hidden" name="complaintId" id="modalComplaintId" />
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Response Message</label>
+                    <textarea name="response" class="form-control" rows="5" placeholder="Enter your response to the student..." required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn-submit">Send Response</button>
+                <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- View Details Modal -->
+<div id="viewModal" class="modal" style="display: none;">
     <div class="modal-content">
         <div class="modal-header">
             <h3><i class="fas fa-comment-dots"></i> Complaint Details</h3>
-            <span class="close" onclick="closeModal()">&times;</span>
+            <span class="close" onclick="closeViewModal()">&times;</span>
         </div>
         <div class="modal-body">
             <div class="detail-row">
                 <div class="detail-label">Complaint ID:</div>
-                <div class="detail-value" id="detailId"></div>
+                <div class="detail-value" id="viewComplaintId"></div>
             </div>
             <div class="detail-row">
                 <div class="detail-label">Student Name:</div>
-                <div class="detail-value" id="detailStudent"></div>
-            </div>
-            <div class="detail-row">
-                <div class="detail-label">Route:</div>
-                <div class="detail-value" id="detailRoute"></div>
+                <div class="detail-value" id="viewStudentName"></div>
             </div>
             <div class="detail-row">
                 <div class="detail-label">Complaint Type:</div>
-                <div class="detail-value" id="detailType"></div>
+                <div class="detail-value" id="viewComplaintType"></div>
             </div>
             <div class="detail-row">
                 <div class="detail-label">Description:</div>
-                <div class="detail-value" id="detailDesc"></div>
-            </div>
-            <div class="detail-row">
-                <div class="detail-label">Status:</div>
-                <div class="detail-value" id="detailStatus"></div>
-            </div>
-            <div class="detail-row">
-                <div class="detail-label">Submitted Date:</div>
-                <div class="detail-value" id="detailDate"></div>
+                <div class="detail-value" id="viewDescription"></div>
             </div>
         </div>
         <div class="modal-footer">
-            <button class="btn-close" onclick="closeModal()">Close</button>
+            <button class="btn-close" onclick="closeViewModal()">Close</button>
         </div>
     </div>
 </div>
 
 <style>
-    .filter-card, .table-card { background: white; border-radius: 20px; padding: 1.5rem; margin-bottom: 2rem; }
-    
+    .filter-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
     .filter-row {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 1rem;
         align-items: end;
     }
-    
+
     .filter-group label {
         display: block;
         margin-bottom: 0.5rem;
@@ -143,109 +192,143 @@
         font-weight: 500;
         font-size: 0.85rem;
     }
-    
+
     .filter-select {
         width: 100%;
         padding: 0.75rem;
         border: 2px solid #e0e0e0;
         border-radius: 12px;
-        font-family: inherit;
     }
-    
-    .btn-filter {
-        background: #FFD700;
-        color: #0A1E3F;
-        border: none;
-        padding: 0.75rem 1.5rem;
-        border-radius: 12px;
-        cursor: pointer;
-        font-weight: 600;
-        margin-right: 0.5rem;
-    }
-    
+
     .btn-reset {
+        padding: 0.75rem 1.5rem;
         background: #e0e0e0;
         color: #666;
-        padding: 0.75rem 1.5rem;
         border-radius: 12px;
         text-decoration: none;
         display: inline-block;
     }
-    
-    .table-responsive {
+
+    .bulk-actions {
+        background: white;
+        border-radius: 20px;
+        padding: 1rem 1.5rem;
+        margin-bottom: 1rem;
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .btn-bulk, .btn-bulk-resolve {
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.8rem;
+    }
+
+    .btn-bulk {
+        background: #e0e0e0;
+        color: #666;
+        border: none;
+    }
+
+    .btn-bulk-resolve {
+        background: #27ae60;
+        color: white;
+        border: none;
+    }
+
+    .table-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
         overflow-x: auto;
     }
-    
-    .data-table { 
-        width: 100%; 
-        border-collapse: collapse; 
-        min-width: 900px;
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 1000px;
     }
-    
-    .data-table th, 
-    .data-table td { 
-        padding: 0.75rem; 
-        text-align: left; 
-        border-bottom: 1px solid #eee; 
-    }
-    
-    .data-table th {
-        background: #f5f5f5;
-        font-weight: 600;
-        color: #0A1E3F;
-    }
-    
+
+        .data-table th, .data-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+            color: #0A1E3F;
+        }
+
     .desc-cell {
-        max-width: 250px;
+        max-width: 200px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
-    
+
+    .response-cell {
+        max-width: 150px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: #666;
+    }
+
+    .resolved-row {
+        background: #f9f9f9;
+        opacity: 0.8;
+    }
+
     .action-buttons {
         display: flex;
         gap: 0.5rem;
         flex-wrap: wrap;
     }
-    
-    .btn-view { 
-        background: #3498db; 
-        color: white; 
-        padding: 0.25rem 0.75rem; 
-        border-radius: 8px; 
+
+    .btn-view, .btn-respond, .btn-resolve {
+        padding: 0.25rem 0.75rem;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 0.8rem;
         border: none;
         cursor: pointer;
-        font-size: 0.8rem;
     }
-    
-    .btn-view:hover {
-        background: #2980b9;
+
+    .btn-view {
+        background: #3498db;
+        color: white;
     }
-    
-    .btn-resolve { 
-        background: #27ae60; 
-        color: white; 
-        padding: 0.25rem 0.75rem; 
-        border-radius: 8px; 
-        text-decoration: none; 
-        display: inline-block;
-        font-size: 0.8rem;
+
+    .btn-respond {
+        background: #FFD700;
+        color: #0A1E3F;
     }
-    
-    .btn-resolve:hover {
-        background: #219a52;
+
+    .btn-resolve {
+        background: #27ae60;
+        color: white;
     }
-    
-    .status-resolved { 
-        color: #27ae60; 
-        font-weight: 600; 
+
+    .status-pending {
+        color: #e74c3c;
+        font-weight: 600;
     }
-    
-    .status-pending { 
-        color: #e74c3c; 
-        font-weight: 600; 
+
+    .status-progress {
+        color: #f39c12;
+        font-weight: 600;
     }
-    
+
+    .status-resolved {
+        color: #27ae60;
+        font-weight: 600;
+    }
+
     /* Modal Styles */
     .modal {
         position: fixed;
@@ -258,20 +341,14 @@
         align-items: center;
         z-index: 1000;
     }
-    
+
     .modal-content {
         background: white;
         border-radius: 20px;
         width: 90%;
         max-width: 500px;
-        animation: slideIn 0.3s ease;
     }
-    
-    @@keyframes slideIn {
-        from { transform: translateY(-50px); opacity: 0; }
-        to { transform: translateY(0); opacity: 1; }
-    }
-    
+
     .modal-header {
         padding: 1rem 1.5rem;
         background: #0A1E3F;
@@ -281,61 +358,107 @@
         justify-content: space-between;
         align-items: center;
     }
-    
-    .modal-header h3 {
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    
+
+        .modal-header h3 {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
     .close {
         font-size: 1.5rem;
         cursor: pointer;
         color: white;
     }
-    
-    .close:hover {
-        color: #FFD700;
-    }
-    
+
+        .close:hover {
+            color: #FFD700;
+        }
+
     .modal-body {
         padding: 1.5rem;
     }
-    
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #0A1E3F;
+        }
+
+    .form-control {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        font-family: inherit;
+    }
+
+    .modal-footer {
+        padding: 1rem 1.5rem;
+        text-align: right;
+        border-top: 1px solid #eee;
+    }
+
+    .btn-submit, .btn-close, .btn-cancel {
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        border: none;
+    }
+
+    .btn-submit {
+        background: #27ae60;
+        color: white;
+    }
+
+    .btn-close, .btn-cancel {
+        background: #e0e0e0;
+        color: #666;
+    }
+
     .detail-row {
         display: flex;
         margin-bottom: 0.75rem;
         padding-bottom: 0.75rem;
         border-bottom: 1px solid #eee;
     }
-    
+
     .detail-label {
         width: 35%;
         font-weight: 600;
         color: #0A1E3F;
     }
-    
+
     .detail-value {
         width: 65%;
         color: #555;
         word-break: break-word;
     }
-    
-    .modal-footer {
-        padding: 1rem 1.5rem;
-        text-align: right;
-        border-top: 1px solid #eee;
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
     }
-    
-    .btn-close {
-        background: #e0e0e0;
-        border: none;
-        padding: 0.5rem 1.5rem;
-        border-radius: 8px;
-        cursor: pointer;
+
+    .alert-danger {
+        background: #fee;
+        color: #e74c3c;
+        border: 1px solid #fcc;
     }
-    
+
+    .alert-success {
+        background: #e8f5e9;
+        color: #27ae60;
+        border: 1px solid #c8e6c9;
+    }
+
     @@media (max-width: 768px) {
         .filter-row {
             grid-template-columns: 1fr;
@@ -344,39 +467,63 @@
 </style>
 
 <script>
-    // Real-time date and time
-    function updateDateTime() {
-        const now = new Date();
-        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
-        const elem = document.getElementById('dateTime');
-        if (elem) elem.innerHTML = now.toLocaleDateString('en-US', options);
-    }
-    updateDateTime();
-    setInterval(updateDateTime, 1000);
-
-    var complaints = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Complaints))
-
-    function viewComplaint(id) {
-        var complaint = complaints.find(c => c.Id == id);
-        if (complaint) {
-            document.getElementById('detailId').innerText = complaint.Id;
-            document.getElementById('detailStudent').innerText = complaint.StudentName;
-            document.getElementById('detailRoute').innerText = complaint.Route;
-            document.getElementById('detailType').innerText = complaint.Type;
-            document.getElementById('detailDesc').innerText = complaint.Description;
-            document.getElementById('detailStatus').innerHTML = complaint.Status;
-            document.getElementById('detailDate').innerText = complaint.SubmittedDate;
-            document.getElementById('complaintModal').style.display = 'flex';
-        }
+    // Modal functions
+    function showResponseModal(complaintId) {
+        document.getElementById('modalComplaintId').value = complaintId;
+        document.getElementById('responseModal').style.display = 'flex';
     }
 
     function closeModal() {
-        document.getElementById('complaintModal').style.display = 'none';
+        document.getElementById('responseModal').style.display = 'none';
     }
 
-    
+    function viewComplaint(id, type, description, studentName) {
+        document.getElementById('viewComplaintId').innerText = id;
+        document.getElementById('viewComplaintType').innerText = type;
+        document.getElementById('viewDescription').innerText = description;
+        document.getElementById('viewStudentName').innerText = studentName;
+        document.getElementById('viewModal').style.display = 'flex';
+    }
+
+    function closeViewModal() {
+        document.getElementById('viewModal').style.display = 'none';
+    }
+
+    // Bulk selection functions
+    function toggleAll() {
+        var selectAll = document.getElementById('selectAllCheckbox');
+        var checkboxes = document.querySelectorAll('.complaint-checkbox');
+        checkboxes.forEach(cb => cb.checked = selectAll.checked);
+    }
+
+    function selectAll() {
+        var checkboxes = document.querySelectorAll('.complaint-checkbox');
+        checkboxes.forEach(cb => cb.checked = true);
+        document.getElementById('selectAllCheckbox').checked = true;
+    }
+
+    function deselectAll() {
+        var checkboxes = document.querySelectorAll('.complaint-checkbox');
+        checkboxes.forEach(cb => cb.checked = false);
+        document.getElementById('selectAllCheckbox').checked = false;
+    }
+
+    function bulkResolve() {
+        var selected = document.querySelectorAll('.complaint-checkbox:checked');
+        if (selected.length === 0) {
+            alert('Please select at least one complaint to resolve');
+            return;
+        }
+        if (confirm(`Resolve ${selected.length} complaint(s)?`)) {
+            document.getElementById('bulkForm').submit();
+        }
+    }
+
+    // Close modal when clicking outside
     window.onclick = function(event) {
-        const modal = document.getElementById('complaintModal');
+        var modal = document.getElementById('responseModal');
+        var viewModal = document.getElementById('viewModal');
         if (event.target === modal) closeModal();
+        if (event.target === viewModal) closeViewModal();
     }
 </script>
