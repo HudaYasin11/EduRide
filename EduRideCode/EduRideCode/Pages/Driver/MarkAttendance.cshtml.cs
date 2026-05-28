@@ -8,7 +8,7 @@ namespace EduRideCode.Pages.Driver
     public class MarkAttendanceModel : PageModel
     {
         private readonly EduRideDbContext _context;
-        private readonly int _driverId = 3;  // TODO: Replace with session
+        private int _driverId;  // Will get from session
 
         public MarkAttendanceModel(EduRideDbContext context)
         {
@@ -38,13 +38,30 @@ namespace EduRideCode.Pages.Driver
         public int AbsentDays { get; set; }
         public int TotalWorkingDays { get; set; }
 
-        public async Task OnGetAsync()
+        public async Task<IActionResult> OnGetAsync()
         {
+            // Get DriverId from session
+            _driverId = HttpContext.Session.GetInt32("DriverId") ?? 0;
+
+            if (_driverId == 0)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             await LoadAllData();
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            // Get DriverId from session
+            _driverId = HttpContext.Session.GetInt32("DriverId") ?? 0;
+
+            if (_driverId == 0)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 string action = Request.Form["Action"].ToString();

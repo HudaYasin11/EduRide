@@ -80,6 +80,12 @@ namespace EduRideCode.Pages.Account
                 {
                     HttpContext.Session.SetInt32("StudentId", student.StudentId);
                     HttpContext.Session.SetString("StudentName", student.Name);
+                    return RedirectToPage("/Student/Dashboard");
+                }
+                else
+                {
+                    ErrorMessage = "Student profile not found";
+                    return Page();
                 }
             }
             // For Admin role

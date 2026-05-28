@@ -13,52 +13,85 @@ namespace EduRideCode.Pages.Student
     {
         private readonly EduRideDbContext _context;
 
-        public List<Bus> Buses { get; set; }
-        public List<EduRideCode.Models.Route> Routes { get; set; }
-        public int TotalRiders { get; set; }
-        public double OnTimeRate { get; set; }
-        public string StudentName { get; set; }
-        public string StudentInitials { get; set; }
-
         public DashboardModel(EduRideDbContext context)
         {
             _context = context;
         }
 
-        public async Task OnGetAsync()
+        // Properties from session
+        public string StudentName { get; set; } = "";
+        public int StudentId { get; set; }
+        public string StudentInitials { get; set; } = "ST";
+
+        // Dashboard statistics
+        public List<Bus> Buses { get; set; }
+        public List<EduRideCode.Models.Route> Routes { get; set; }
+        public int TotalRiders { get; set; }
+        public double OnTimeRate { get; set; }
+        public int ActiveBuses { get; set; }
+        public int ActiveRoutes { get; set; }
+
+        public async Task<IActionResult> OnGetAsync()
         {
-            // Get student info from session (temp hardcoded, replace with session later)
-            int studentId = 1; // Replace with HttpContext.Session.GetInt32("StudentId") ?? 1
-            var student = await _context.Students
-                .Include(s => s.User)
-                .FirstOrDefaultAsync(s => s.StudentId == studentId);
+            // Get StudentId from session
+            StudentId = HttpContext.Session.GetInt32("StudentId") ?? 0;
+            StudentName = HttpContext.Session.GetString("StudentName") ?? "";
 
-            if (student != null)
+            if (StudentId == 0)
             {
-                StudentName = student.Name;
-                StudentInitials = student.Name.Length >= 2 ? student.Name.Substring(0, 2).ToUpper() : "ST";
-            }
-            else
-            {
-                StudentName = "Student";
-                StudentInitials = "ST";
+                // Try to find via UserId if session doesn't have StudentId
+                var userId = HttpContext.Session.GetInt32("UserId");
+                if (userId.HasValue)
+                {
+                    var student = await _context.Students
+                        .FirstOrDefaultAsync(s => s.UserId == userId.Value);
+                    if (student != null)
+                    {
+                        StudentId = student.StudentId;
+                        StudentName = student.Name;
+                        HttpContext.Session.SetInt32("StudentId", StudentId);
+                        HttpContext.Session.SetString("StudentName", StudentName);
+                    }
+                }
             }
 
-            // Load real data from database
+            if (StudentId == 0)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            // Set student initials for UI
+            if (!string.IsNullOrEmpty(StudentName) && StudentName.Length >= 2)
+            {
+                StudentInitials = StudentName.Substring(0, 2).ToUpper();
+            }
+
+            await LoadDashboardData();
+
+            return Page();
+        }
+
+        private async Task LoadDashboardData()
+        {
+            // Load active buses and routes
             Buses = await _context.Buses.Where(b => b.Status == "Active").ToListAsync();
             Routes = await _context.Routes.Where(r => r.Status == "Active").ToListAsync();
 
-            // Calculate statistics
+            ActiveBuses = Buses.Count;
+            ActiveRoutes = Routes.Count;
+
+            // Calculate total riders for today
             TotalRiders = await _context.Trips
                 .Where(t => t.StartTime.Date == DateTime.Today)
                 .SumAsync(t => t.CurrentOccupancy);
 
-            // Calculate on-time rate
+            // Calculate on-time rate from trips
             var totalTrips = await _context.Trips.CountAsync();
             var onTimeTrips = await _context.Trips
                 .Where(t => t.Status == "Completed" && t.ETAMinutes <= 5)
                 .CountAsync();
-            OnTimeRate = totalTrips > 0 ? (double)onTimeTrips / totalTrips * 100 : 98.5;
+
+            OnTimeRate = totalTrips > 0 ? Math.Round((double)onTimeTrips / totalTrips * 100, 1) : 98.5;
         }
     }
 }
