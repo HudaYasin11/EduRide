@@ -1,4 +1,5 @@
 ﻿@page
+@model EduRideCode.Pages.Driver.AssignedRouteModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Assigned Route | EduRide";
@@ -9,82 +10,54 @@
 
 <div class="route-details">
     <div class="route-header-card">
-        <h2><i class="fas fa-road"></i> Route A-101 - Main Campus Express</h2>
-        <p>Monday - Friday | Morning Shift (7:00 AM - 2:00 PM)</p>
+        <h2><i class="fas fa-road"></i> @Model.RouteName</h2>
+        <p>Route Number: @Model.RouteNumber | Shift: @Model.Shift</p>
     </div>
 
     <div class="route-stats">
-        <div class="stat-badge"><i class="fas fa-map-marker-alt"></i> 12 Stops</div>
-        <div class="stat-badge"><i class="fas fa-clock"></i> 45 min duration</div>
-        <div class="stat-badge"><i class="fas fa-bus"></i> Bus #BUS-101</div>
+        <div class="stat-badge"><i class="fas fa-map-marker-alt"></i> @Model.TotalStops Stops</div>
+        <div class="stat-badge"><i class="fas fa-clock"></i> @Model.EstimatedDuration min duration</div>
+        <div class="stat-badge"><i class="fas fa-bus"></i> Bus #@Model.BusNumber</div>
     </div>
 
     <div class="stops-container">
         <h3><i class="fas fa-list-ol"></i> Stop Schedule</h3>
-        
+
         <div class="stop-list">
-            <div class="stop-item">
-                <div class="stop-number">1</div>
-                <div class="stop-info">
-                    <div class="stop-name">Main Campus</div>
-                    <div class="stop-time">07:00 AM (Departure)</div>
-                </div>
-                <div class="stop-status">Starting Point</div>
-            </div>
-            
-            <div class="stop-item">
-                <div class="stop-number">2</div>
-                <div class="stop-info">
-                    <div class="stop-name">Engineering Block</div>
-                    <div class="stop-time">07:15 AM (Arrival) | 07:20 AM (Departure)</div>
-                </div>
-                <button class="btn-complete" onclick="alert('Stop 2 marked as completed')">✓ Complete</button>
-            </div>
-            
-            <div class="stop-item">
-                <div class="stop-number">3</div>
-                <div class="stop-info">
-                    <div class="stop-name">Library</div>
-                    <div class="stop-time">07:30 AM (Arrival) | 07:35 AM (Departure)</div>
-                </div>
-                <button class="btn-complete" onclick="alert('Stop 3 marked as completed')">✓ Complete</button>
-            </div>
-            
-            <div class="stop-item">
-                <div class="stop-number">4</div>
-                <div class="stop-info">
-                    <div class="stop-name">Hostel</div>
-                    <div class="stop-time">07:45 AM (Arrival) | 07:50 AM (Departure)</div>
-                </div>
-                <button class="btn-complete" onclick="alert('Stop 4 marked as completed')">✓ Complete</button>
-            </div>
-            
-            <div class="stop-item">
-                <div class="stop-number">5</div>
-                <div class="stop-info">
-                    <div class="stop-name">City Station</div>
-                    <div class="stop-time">08:00 AM (Arrival) | 08:05 AM (Departure)</div>
-                </div>
-                <button class="btn-complete" onclick="alert('Stop 5 marked as completed')">✓ Complete</button>
-            </div>
-            
-            <div class="stop-item">
-                <div class="stop-number">6</div>
-                <div class="stop-info">
-                    <div class="stop-name">University Chowk</div>
-                    <div class="stop-time">08:15 AM (Arrival) | 08:20 AM (Departure)</div>
-                </div>
-                <button class="btn-complete" onclick="alert('Stop 6 marked as completed')">✓ Complete</button>
-            </div>
-            
-            <div class="stop-item">
-                <div class="stop-number">7</div>
-                <div class="stop-info">
-                    <div class="stop-name">Main Campus (Return)</div>
-                    <div class="stop-time">09:00 AM (Arrival)</div>
-                </div>
-                <div class="stop-status">End Point</div>
-            </div>
+            @if (Model.RouteStops.Any())
+            {
+                @foreach (var stop in Model.RouteStops)
+                {
+                    <div class="stop-item @(stop.IsCurrent ? "current-stop" : "")">
+                        <div class="stop-number">@stop.Sequence</div>
+                        <div class="stop-info">
+                            <div class="stop-name">@stop.StopName</div>
+                            <div class="stop-time">@stop.Address</div>
+                            <div class="stop-time small">Est. time: @stop.EstimatedTimeMinutes min | Distance: @stop.DistanceFromPrevious km</div>
+                        </div>
+                        @if (stop.Sequence == 1)
+                        {
+                            <div class="stop-status">Starting Point</div>
+                        }
+                        else if (stop.Sequence == Model.TotalStops)
+                        {
+                            <div class="stop-status">End Point</div>
+                        }
+                        else if (stop.IsCurrent)
+                        {
+                            <div class="stop-status current">Current Stop</div>
+                        }
+                        else
+                        {
+                            <button class="btn-complete" onclick="alert('Stop @stop.Sequence marked as completed')">✓ Complete</button>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="no-data">No route assigned. Please contact admin.</div>
+            }
         </div>
     </div>
 </div>
@@ -94,6 +67,7 @@
         max-width: 1000px;
         margin: 0 auto;
     }
+
     .route-header-card {
         background: white;
         border-radius: 20px;
@@ -101,34 +75,41 @@
         margin-bottom: 1rem;
         text-align: center;
     }
-    .route-header-card h2 {
-        color: #0A1E3F;
-        margin-bottom: 0.5rem;
-    }
-    .route-header-card p {
-        color: gray;
-    }
+
+        .route-header-card h2 {
+            color: #0A1E3F;
+            margin-bottom: 0.5rem;
+        }
+
+        .route-header-card p {
+            color: gray;
+        }
+
     .route-stats {
         display: flex;
         gap: 1rem;
         margin-bottom: 1.5rem;
         flex-wrap: wrap;
     }
+
     .stat-badge {
         background: white;
         padding: 0.5rem 1rem;
         border-radius: 20px;
         font-size: 0.85rem;
     }
+
     .stops-container {
         background: white;
         border-radius: 20px;
         padding: 1.5rem;
     }
-    .stops-container h3 {
-        color: #0A1E3F;
-        margin-bottom: 1rem;
-    }
+
+        .stops-container h3 {
+            color: #0A1E3F;
+            margin-bottom: 1rem;
+        }
+
     .stop-item {
         display: flex;
         align-items: center;
@@ -136,6 +117,12 @@
         padding: 0.75rem;
         border-bottom: 1px solid #eee;
     }
+
+        .stop-item.current-stop {
+            background: #FFF8E1;
+            border-left: 4px solid #FFD700;
+        }
+
     .stop-number {
         width: 35px;
         height: 35px;
@@ -147,22 +134,38 @@
         justify-content: center;
         font-weight: bold;
     }
+
     .stop-info {
         flex: 1;
     }
+
     .stop-name {
         font-weight: bold;
         color: #0A1E3F;
     }
+
     .stop-time {
         font-size: 0.75rem;
         color: gray;
     }
+
+        .stop-time.small {
+            font-size: 0.7rem;
+        }
+
     .stop-status {
         font-size: 0.8rem;
         color: #27ae60;
         font-weight: bold;
     }
+
+        .stop-status.current {
+            background: #FFD700;
+            color: #0A1E3F;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+        }
+
     .btn-complete {
         background: #FFD700;
         color: #0A1E3F;
@@ -170,5 +173,11 @@
         padding: 0.25rem 0.75rem;
         border-radius: 8px;
         cursor: pointer;
+    }
+
+    .no-data {
+        text-align: center;
+        padding: 2rem;
+        color: gray;
     }
 </style>
