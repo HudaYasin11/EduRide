@@ -8,6 +8,9 @@
     ViewData["UserInitials"] = "ST";
 }
 
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <div class="route-selector">
     <form method="post">
         <select asp-for="SelectedRoute" class="route-dropdown">
@@ -26,41 +29,12 @@
     </form>
 </div>
 
-@if (Model.BusLocation != null)
+@if(true)
 {
     <div class="tracking-container">
-        <!-- Map Container -->
+        <!-- REAL MAP -->
         <div class="map-container">
-            <div class="map-mockup">
-                <div class="map-bus" id="busIcon" style="left: @Model.BusLocation.Progress%;">
-                    <i class="fas fa-bus"></i>
-                </div>
-                <div class="map-stops">
-                    @if (Model.StopStatuses != null)
-                    {
-                        @foreach (var stop in Model.StopStatuses)
-                        {
-                            <div class="stop @stop.Status">
-                                @if (stop.Status == "current")
-                                {
-                                    <text>🚩</text>
-                                }
-                                else if (stop.Status == "completed")
-                                {
-
-                                    <text>✅</text>
-                                }
-                                else
-                                {
-
-                                    <text>📍</text>
-                                }
-                                @stop.StopName
-                            </div>
-                        }
-                    }
-                </div>
-            </div>
+            <div id="map" style="height: 450px; width: 100%; border-radius: 16px;"></div>
         </div>
 
         <!-- Bus Info Card -->
@@ -88,13 +62,51 @@
 
             <div class="eta-card">
                 <div class="eta-label">Estimated Arrival at Your Stop</div>
-                <div class="eta-big">@Model.BusLocation.ETA minutes</div>
+                <div class="eta-big">@Model.BusLocation.ETA</div>
                 <div class="eta-unit">minutes</div>
             </div>
 
             <div class="bus-number-card">
                 <i class="fas fa-bus"></i> Bus Number: <strong>@Model.BusLocation.BusNumber</strong>
             </div>
+        </div>
+    </div>
+
+    <!-- Route Stops List -->
+    <div class="route-stops-card">
+        <h3><i class="fas fa-list-ol"></i> Route Stops</h3>
+        <div class="stops-list">
+            @if (Model.StopStatuses != null)
+            {
+                @foreach (var stop in Model.StopStatuses)
+                {
+                    <div class="stop-item @stop.Status">
+                        <div class="stop-marker">
+                            @if (stop.Status == "current")
+                            {
+                                <i class="fas fa-bus"></i>
+                            }
+                            else if (stop.Status == "completed")
+                            {
+                                <i class="fas fa-check-circle"></i>
+                            }
+                            else
+                            {
+                                <i class="fas fa-map-marker-alt"></i>
+                            }
+                        </div>
+                        <div class="stop-name">@stop.StopName</div>
+                        @if (stop.Status == "current")
+                        {
+                            <div class="stop-badge">Current</div>
+                        }
+                        else if (stop.Status == "completed")
+                        {
+                            <div class="stop-badge completed">✓</div>
+                        }
+                    </div>
+                }
+            }
         </div>
     </div>
 }
@@ -108,194 +120,301 @@ else
 
 <style>
     .route-selector {
-        background: white;
-        border-radius: 20px;
-        padding: 1rem 1.5rem;
-        margin-bottom: 1.5rem;
-        display: flex;
-        gap: 1rem;
-        align-items: center;
-        flex-wrap: wrap;
+    background: white;
+    border-radius: 20px;
+    padding: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
     }
 
     .route-dropdown {
-        flex: 1;
-        padding: 0.75rem;
-        border: 2px solid #e0e0e0;
-        border-radius: 12px;
-        font-size: 1rem;
+    flex: 1;
+    padding: 0.75rem;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    font-size: 1rem;
     }
 
     .btn-refresh {
-        background: #FFD700;
-        color: #0A1E3F;
-        border: none;
-        padding: 0.75rem 1.5rem;
-        border-radius: 12px;
-        font-weight: 600;
-        cursor: pointer;
+    background: #FFD700;
+    color: #0A1E3F;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    cursor: pointer;
     }
 
     .tracking-container {
-        display: grid;
-        grid-template-columns: 1fr 1.2fr;
-        gap: 1.5rem;
-        margin-bottom: 1.5rem;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
     }
 
     .map-container {
-        background: white;
-        border-radius: 20px;
-        padding: 1.5rem;
+    background: white;
+    border-radius: 20px;
+    padding: 0.5rem;
     }
-
-    .map-mockup {
-        background: linear-gradient(135deg, #e8f0f8, #d4e4f0);
-        border-radius: 16px;
-        padding: 1rem;
-        min-height: 400px;
-        position: relative;
-    }
-
-    .map-bus {
-        position: absolute;
-        background: #FFD700;
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-        transition: left 0.5s ease;
-        z-index: 10;
-    }
-
-        .map-bus i {
-            font-size: 1.5rem;
-            color: #0A1E3F;
-        }
-
-    .map-stops {
-        position: relative;
-        padding-top: 20px;
-    }
-
-    .stop {
-        padding: 0.5rem;
-        margin: 1rem 0;
-        background: white;
-        border-radius: 20px;
-        font-size: 0.8rem;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        position: relative;
-        z-index: 5;
-    }
-
-        .stop.completed {
-            opacity: 0.6;
-            background: #e0e0e0;
-        }
-
-        .stop.current {
-            background: #FFD700;
-            color: #0A1E3F;
-            font-weight: bold;
-        }
 
     .track-info-card {
-        background: white;
-        border-radius: 20px;
-        padding: 1.5rem;
+    background: white;
+    border-radius: 20px;
+    padding: 1.5rem;
     }
 
     .bus-status-header {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-size: 1.2rem;
-        font-weight: bold;
-        color: #0A1E3F;
-        margin-bottom: 1rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 2px solid #FFD700;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #0A1E3F;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #FFD700;
     }
 
     .progress-container {
-        margin-bottom: 1rem;
+    margin-bottom: 1rem;
     }
 
     .progress-label {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.5rem;
-        font-size: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
     }
 
     .progress-bar-bg {
-        background: #e0e0e0;
-        border-radius: 10px;
-        height: 10px;
+    background: #e0e0e0;
+    border-radius: 10px;
+    height: 10px;
     }
 
     .progress-bar-fill {
-        background: #FFD700;
-        height: 100%;
-        border-radius: 10px;
-        transition: width 0.5s ease;
+    background: #FFD700;
+    height: 100%;
+    border-radius: 10px;
+    transition: width 0.5s ease;
     }
 
     .location-info div {
-        margin: 0.5rem 0;
-        font-size: 0.9rem;
+    margin: 0.5rem 0;
+    font-size: 0.9rem;
     }
 
     .eta-card {
-        background: #0A1E3F;
-        color: white;
-        border-radius: 16px;
-        padding: 1rem;
-        text-align: center;
-        margin: 1rem 0;
+    background: #0A1E3F;
+    color: white;
+    border-radius: 16px;
+    padding: 1rem;
+    text-align: center;
+    margin: 1rem 0;
     }
 
     .eta-big {
-        font-size: 2.5rem;
-        font-weight: bold;
-        color: #FFD700;
-    }
-
-    .eta-unit {
-        font-size: 0.8rem;
-        opacity: 0.8;
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #FFD700;
     }
 
     .bus-number-card {
-        background: #f5f5f5;
-        padding: 0.75rem;
-        border-radius: 12px;
-        text-align: center;
-        margin-top: 1rem;
+    background: #f5f5f5;
+    padding: 0.75rem;
+    border-radius: 12px;
+    text-align: center;
+    margin-top: 1rem;
+    }
+
+    .route-stops-card {
+    background: white;
+    border-radius: 20px;
+    padding: 1.5rem;
+    }
+
+    .route-stops-card h3 {
+    margin-bottom: 1rem;
+    color: #0A1E3F;
+    }
+
+    .stops-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    }
+
+    .stop-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem;
+    border-radius: 12px;
+    background: #f9f9f9;
+    }
+
+    .stop-item.current {
+    background: #fff8e1;
+    border-left: 4px solid #FFD700;
+    }
+
+    .stop-item.completed {
+    opacity: 0.6;
+    }
+
+    .stop-marker {
+    width: 35px;
+    height: 35px;
+    background: #0A1E3F;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    }
+
+    .stop-item.current .stop-marker {
+    background: #FFD700;
+    color: #0A1E3F;
+    }
+
+    .stop-item.completed .stop-marker {
+    background: #27ae60;
+    }
+
+    .stop-name {
+    flex: 1;
+    font-weight: 500;
+    }
+
+    .stop-badge {
+    background: #FFD700;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: bold;
+    }
+
+    .stop-badge.completed {
+    background: #27ae60;
+    color: white;
     }
 
     .no-bus-message {
-        background: white;
-        border-radius: 20px;
-        padding: 3rem;
-        text-align: center;
+    background: white;
+    border-radius: 20px;
+    padding: 3rem;
+    text-align: center;
     }
 
-        .no-bus-message i {
-            font-size: 3rem;
-            color: #FFD700;
-            margin-bottom: 1rem;
-        }
+    .no-bus-message i {
+    font-size: 3rem;
+    color: #FFD700;
+    margin-bottom: 1rem;
+    }
 
     @@media (max-width: 768px) {
-        .tracking-container {
-            grid-template-columns: 1fr;
-        }
+    .tracking-container {
+    grid-template-columns: 1fr;
+    }
     }
 </style>
+
+<script>
+    let map;
+    let busMarker;
+
+    // Data from server
+    const routePoints = @Html.Raw(Model.RoutePointsJson ?? "[]");
+    const stopsData = @Html.Raw(Model.StopsJson ?? "[]");
+    let busLat = @Model.BusLatitude;
+    let busLng = @Model.BusLongitude;
+    const studentLat = @Model.StudentStopLatitude;
+    const studentLng = @Model.StudentStopLongitude;
+    let currentProgress = @Model.BusLocation?.Progress ?? 0;
+
+    function initMap() {
+    // Center map on route start or default location
+    let centerLat = 31.5204;
+    let centerLng = 74.3587;
+    if (routePoints.length > 0) {
+    centerLat = routePoints[0][0];
+    centerLng = routePoints[0][1];
+    }
+
+    map = L.map('map').setView([centerLat, centerLng], 13);
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // Draw route line
+    if (routePoints.length > 0) {
+    L.polyline(routePoints, { color: '#FFD700', weight: 4, opacity: 0.8 }).addTo(map);
+    }
+
+    // Bus marker
+    var busIcon = L.divIcon({
+    html: '<div style="background: #FFD700; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"><i class="fas fa-bus" style="color: #0A1E3F; font-size: 18px;"></i></div>',
+    iconSize: [32, 32],
+    className: 'bus-marker'
+    });
+
+    busMarker = L.marker([busLat, busLng], { icon: busIcon }).addTo(map);
+    busMarker.bindPopup('<b>Bus @Model.BusLocation?.BusNumber</b><br>ETA: @Model.BusLocation?.ETA min').openPopup();
+
+    // Student stop marker
+    var stopIcon = L.divIcon({
+    html: '<div style="background: #e74c3c; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"><i class="fas fa-map-marker-alt" style="color: white; font-size: 12px;"></i></div>',
+    iconSize: [24, 24],
+    className: 'stop-marker'
+    });
+
+    L.marker([studentLat, studentLng], { icon: stopIcon }).addTo(map)
+    .bindPopup('<b>Your Stop</b><br>@Model.StudentStopName');
+
+    // Add markers for all stops
+    stopsData.forEach(function(stop) {
+    var stopMarkerIcon = L.divIcon({
+    html: '<div style="background: #0A1E3F; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #FFD700;"></div>',
+    iconSize: [12, 12],
+    className: 'waypoint-marker'
+    });
+    L.marker([stop.lat, stop.lng], { icon: stopMarkerIcon }).addTo(map)
+    .bindPopup('<b>' + stop.name + '</b>');
+    });
+    }
+
+    function updateBusPosition() {
+    // Simulate bus movement - in real app, fetch from API
+    if (routePoints.length > 1 && currentProgress < 100) {
+    currentProgress += 2;
+    if (currentProgress > 100) currentProgress = 100;
+
+    document.getElementById('progressFill').style.width = currentProgress + '%';
+    document.getElementById('progressPercent').innerText = currentProgress + '%';
+
+    const pointIndex = Math.floor((currentProgress / 100) * (routePoints.length - 1));
+    if (pointIndex < routePoints.length) {
+    busLat = routePoints[pointIndex][0];
+    busLng = routePoints[pointIndex][1];
+    busMarker.setLatLng([busLat, busLng]);
+
+    const remainingPoints = routePoints.length - pointIndex;
+    const etaMinutes = Math.max(1, Math.floor(remainingPoints * 1.5));
+    document.querySelector('.eta-value').innerText = etaMinutes;
+    document.querySelector('.eta-big').innerText = etaMinutes;
+    busMarker.getPopup().setContent('<b>Bus @Model.BusLocation?.BusNumber</b><br>ETA: ' + etaMinutes + ' min');
+    }
+    }
+    }
+
+    initMap();
+
+    // Update every 10 seconds
+    let updateInterval = setInterval(updateBusPosition, 10000);
+</script>
