@@ -42,15 +42,15 @@
                     <strong>Status:</strong>
                     @if (Model.HasCheckedOut)
                     {
-                        <span class="status-completed">✅ Completed</span>
+                        <span class="status-completed"> Completed</span>
                     }
                     else if (Model.HasCheckedIn)
                     {
-                        <span class="status-in-progress">🟡 In Progress</span>
+                        <span class="status-in-progress"> In Progress</span>
                     }
                     else
                     {
-                        <span class="status-pending">⚪ Not Started</span>
+                        <span class="status-pending"> Not Started</span>
                     }
                 </span>
                 <span><strong>Check In:</strong> @(string.IsNullOrEmpty(Model.CheckInTimeDisplay) ? "--:--" : Model.CheckInTimeDisplay)</span>
@@ -74,7 +74,7 @@
                 }
                 @if (Model.HasCheckedOut)
                 {
-                    <div class="completed-message">✅ Attendance completed for today</div>
+                    <div class="completed-message"> Attendance completed for today</div>
                 }
             </form>
         </div>

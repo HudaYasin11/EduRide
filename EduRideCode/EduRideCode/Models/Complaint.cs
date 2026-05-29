@@ -3,7 +3,7 @@
     public class Complaint
     {
         public int ComplaintId { get; set; }
-        public int StudentId { get; set; }
+        public int? StudentId { get; set; }
         public int RouteId { get; set; }
         public int? BusId { get; set; }
         public string ComplaintType { get; set; } 

@@ -54,6 +54,16 @@ namespace EduRideCode
             modelBuilder.Entity<RouteStop>().HasKey(rs => rs.RouteStopId);
             modelBuilder.Entity<BusStop>().HasKey(bs => bs.StopId);
             modelBuilder.Entity<RouteMergeHistory>().HasKey(rm => rm.MergeId);
+            modelBuilder.Entity<Admin>()
+        .HasOne(a => a.User) // An Admin has one User
+        .WithOne() // A User has one Admin (or .WithMany(u => u.Admins) if one user can be multiple admins)
+        .HasForeignKey<Admin>(a => a.UserId); // The foreign key is in the Admin table
+
+            // Configure the relationship for the admin who approved the user
+            modelBuilder.Entity<User>()
+                .HasOne(u => u.ApprovedByAdmin) // A User was approved by one Admin
+                .WithMany() // An Admin can approve many Users
+                .HasForeignKey(u => u.ApprovedByAdminId);
         }
     }
 }

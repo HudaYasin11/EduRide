@@ -1,4 +1,5 @@
 ﻿@page
+@model EduRideCode.Pages.Driver.UpdateOccupancyModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Update Occupancy | EduRide";
@@ -7,61 +8,86 @@
     ViewData["UserInitials"] = "DR";
 }
 
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success">@Model.SuccessMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
 <div class="occupancy-container">
     <div class="bus-info-card">
-        <h3><i class="fas fa-bus"></i> Bus A-101 - Main Campus Express</h3>
-        <p>Total Capacity: 65 seats</p>
+        <h3><i class="fas fa-bus"></i> Bus @Model.BusNumber - @Model.RouteName</h3>
+        <p>Driver: @Model.DriverName | Shift: @Model.Shift</p>
+        <p>Total Capacity: @Model.Capacity seats</p>
         <div class="capacity-bar">
-            <div class="capacity-fill" style="width: 65%;"></div>
+            @{
+                int fillPercentage = Model.Capacity > 0 ? (Model.CurrentOccupancy * 100 / Model.Capacity) : 0;
+            }
+            <div class="capacity-fill" style="width: @fillPercentage%;"></div>
         </div>
-        <div class="current-occupancy">Current Occupancy: <strong id="currentOccupancy">42</strong> / 65 passengers</div>
+        <div class="current-occupancy">
+            Current Occupancy: <strong>@Model.CurrentOccupancy</strong> / @Model.Capacity passengers
+            <span class="status-badge @(Model.OccupancyStatus == "Full" ? "status-full" : (Model.OccupancyStatus == "Almost Full" ? "status-almost" : "status-available"))">
+                @Model.OccupancyStatus
+            </span>
+        </div>
     </div>
 
     <div class="stops-card">
         <h3><i class="fas fa-map-marker-alt"></i> Stop-wise Occupancy Update</h3>
-        
+
         <div class="stop-update-list">
-            <div class="stop-update-item">
-                <div class="stop-name">Main Campus</div>
-                <div class="stop-action">
-                    <input type="number" id="stop1" class="occupancy-input" placeholder="Passengers boarded" value="15">
-                    <button class="btn-update" onclick="updateOccupancy('stop1', 15)">Update</button>
+            @foreach (var stop in Model.Stops)
+            {
+                <div class="stop-update-item">
+                    <div class="stop-info">
+                        <div class="stop-name">@stop.StopName</div>
+                        <div class="stop-location">@stop.Location</div>
+                        <div class="current-boarded">Last entered: @stop.BoardedCount</div>
+                    </div>
+                    <div class="stop-action">
+                        <form method="post" style="display: flex; gap: 0.5rem;">
+                            <input type="hidden" name="Action" value="updateoccupancy" />
+                            <input type="hidden" name="StopId" value="@stop.Sequence" />
+                            <input type="number" name="BoardedCount" class="occupancy-input"
+                                   placeholder="+ boarded / - got off"
+                                   value="@stop.BoardedCount"
+                                   min="-50" max="50" required />
+                            <button type="submit" class="btn-update">Update</button>
+                        </form>
+                    </div>
                 </div>
-            </div>
-            
-            <div class="stop-update-item">
-                <div class="stop-name">Engineering Block</div>
-                <div class="stop-action">
-                    <input type="number" id="stop2" class="occupancy-input" placeholder="Passengers boarded" value="8">
-                    <button class="btn-update" onclick="updateOccupancy('stop2', 8)">Update</button>
-                </div>
-            </div>
-            
-            <div class="stop-update-item">
-                <div class="stop-name">Library</div>
-                <div class="stop-action">
-                    <input type="number" id="stop3" class="occupancy-input" placeholder="Passengers boarded" value="12">
-                    <button class="btn-update" onclick="updateOccupancy('stop3', 12)">Update</button>
-                </div>
-            </div>
-            
-            <div class="stop-update-item">
-                <div class="stop-name">Hostel</div>
-                <div class="stop-action">
-                    <input type="number" id="stop4" class="occupancy-input" placeholder="Passengers boarded" value="7">
-                    <button class="btn-update" onclick="updateOccupancy('stop4', 7)">Update</button>
-                </div>
-            </div>
+            }
         </div>
+
+        @if (Model.Stops.Count == 0)
+        {
+            <div class="no-stops">No stops found for this route.</div>
+        }
     </div>
 
     <div class="summary-card">
         <h3><i class="fas fa-chart-line"></i> Occupancy Summary</h3>
         <table class="summary-table">
-            <tr><td>Total Boarded:</td><td id="totalBoarded">42</td></tr>
-            <tr><td>Total Seats:</td><td>65</td></tr>
-            <tr><td>Available Seats:</td><td id="availableSeats">23</td></tr>
-            <tr><td>Occupancy Rate:</td><td id="occupancyRate">65%</td></tr>
+            <tr>
+                <td>Current Occupancy:</td>
+                <td><strong>@Model.CurrentOccupancy</strong> / @Model.Capacity</td>
+            </tr>
+            <tr>
+                <td>Available Seats:</td>
+                <td><strong>@Model.AvailableSeats</strong></td>
+            </tr>
+            <tr>
+                <td>Occupancy Rate:</td>
+                <td><strong>@(Model.Capacity > 0 ? (Model.CurrentOccupancy * 100 / Model.Capacity) : 0)%</strong></td>
+            </tr>
+            <tr>
+                <td>Status:</td>
+                <td><strong>@Model.OccupancyStatus</strong></td>
+            </tr>
         </table>
     </div>
 </div>
@@ -72,30 +98,66 @@
         grid-template-columns: repeat(2, 1fr);
         gap: 1.5rem;
     }
+
     .bus-info-card, .stops-card, .summary-card {
         background: white;
         border-radius: 20px;
         padding: 1.5rem;
     }
+
     .summary-card {
         grid-column: span 2;
     }
-    .bus-info-card h3, .stops-card h3, .summary-card h3 {
-        color: #0A1E3F;
-        margin-bottom: 1rem;
-    }
+
+        .bus-info-card h3, .stops-card h3, .summary-card h3 {
+            color: #0A1E3F;
+            margin-bottom: 1rem;
+        }
+
     .capacity-bar {
         background: #e0e0e0;
         border-radius: 10px;
         height: 20px;
         margin: 1rem 0;
+        overflow: hidden;
     }
+
     .capacity-fill {
         background: #FFD700;
         height: 100%;
         border-radius: 10px;
         width: 0%;
     }
+
+    .current-occupancy {
+        font-size: 1.1rem;
+        margin-top: 0.5rem;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: bold;
+        margin-left: 0.5rem;
+    }
+
+    .status-full {
+        background: #fee;
+        color: #e74c3c;
+    }
+
+    .status-almost {
+        background: #fff3e0;
+        color: #e67e22;
+    }
+
+    .status-available {
+        background: #e8f8f5;
+        color: #27ae60;
+    }
+
     .stop-update-item {
         display: flex;
         justify-content: space-between;
@@ -103,61 +165,112 @@
         padding: 0.75rem;
         border-bottom: 1px solid #eee;
     }
+
+    .stop-info {
+        flex: 1;
+    }
+
     .stop-name {
         font-weight: bold;
         color: #0A1E3F;
     }
+
+    .stop-location {
+        font-size: 0.75rem;
+        color: #666;
+        margin-top: 0.25rem;
+    }
+
+    .current-boarded {
+        font-size: 0.7rem;
+        color: #888;
+        margin-top: 0.25rem;
+    }
+
+    .stop-action {
+        display: flex;
+        gap: 0.5rem;
+    }
+
     .occupancy-input {
-        width: 100px;
+        width: 120px;
         padding: 0.5rem;
         border: 2px solid #e0e0e0;
         border-radius: 8px;
-        margin-right: 0.5rem;
     }
+
+        .occupancy-input:focus {
+            outline: none;
+            border-color: #FFD700;
+        }
+
     .btn-update {
         background: #FFD700;
         color: #0A1E3F;
         border: none;
-        padding: 0.25rem 0.75rem;
+        padding: 0.5rem 1rem;
         border-radius: 8px;
         cursor: pointer;
+        font-weight: bold;
     }
+
+        .btn-update:hover {
+            background: #e6c200;
+        }
+
     .summary-table {
         width: 100%;
     }
-    .summary-table td {
-        padding: 0.5rem;
+
+        .summary-table td {
+            padding: 0.5rem;
+            border-bottom: 1px solid #eee;
+        }
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
     }
+
+    .alert-success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+
+    .alert-danger {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+
+    .no-stops {
+        text-align: center;
+        padding: 2rem;
+        color: #666;
+    }
+
     @@media (max-width: 768px) {
         .occupancy-container {
             grid-template-columns: 1fr;
         }
+
         .summary-card {
             grid-column: span 1;
         }
+
+        .stop-update-item {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .stop-action {
+            width: 100%;
+        }
+
+        .occupancy-input {
+            flex: 1;
+        }
     }
 </style>
-
-<script>
-    let totalOccupancy = 42;
-    
-    function updateOccupancy(stopId, boarded) {
-        const input = document.getElementById(stopId);
-        const newBoarders = parseInt(input.value) || 0;
-        totalOccupancy += newBoarders;
-        
-        if (totalOccupancy > 65) {
-            alert('⚠️ Bus capacity exceeded! Only 65 seats available.');
-            totalOccupancy = 65;
-        }
-        
-        document.getElementById('currentOccupancy').innerText = totalOccupancy;
-        document.getElementById('totalBoarded').innerText = totalOccupancy;
-        document.getElementById('availableSeats').innerText = 65 - totalOccupancy;
-        const rate = Math.round((totalOccupancy / 65) * 100);
-        document.getElementById('occupancyRate').innerText = rate + '%';
-        document.querySelector('.capacity-fill').style.width = rate + '%';
-        
-        alert(`✅ Occupancy updated!\nBoarded: ${newBoarders} passengers\nTotal: ${totalOccupancy} / 65`);
-    }
-</script>

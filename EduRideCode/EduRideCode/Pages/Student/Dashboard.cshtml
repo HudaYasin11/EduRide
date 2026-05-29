@@ -1,75 +1,258 @@
 ﻿@page
+@model EduRideCode.Pages.Student.DashboardModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Student Dashboard | EduRide";
-    ViewData["PageTitle"] = "Welcome back, Student";
+    ViewData["PageTitle"] = "Welcome back, " + Model.StudentName;
     ViewData["PageSubtitle"] = "Access your student transit services";
-    ViewData["UserInitials"] = "ST";
+    ViewData["UserInitials"] = Model.StudentInitials;
 }
 
 <div class="stats-grid">
-    <div class="stat-card"><div><div class="stat-number">24</div><div>Active Buses</div></div><div class="stat-icon"><i class="fas fa-bus"></i></div></div>
-    <div class="stat-card"><div><div class="stat-number">18</div><div>Active Routes</div></div><div class="stat-icon"><i class="fas fa-road"></i></div></div>
-    <div class="stat-card"><div><div class="stat-number">1,284</div><div>Today's Riders</div></div><div class="stat-icon"><i class="fas fa-users"></i></div></div>
-    <div class="stat-card"><div><div class="stat-number">98.5%</div><div>On-Time Rate</div></div><div class="stat-icon"><i class="fas fa-clock"></i></div></div>
+    <div class="stat-card">
+        <div class="stat-info">
+            <div class="stat-number">@Model.ActiveBuses</div>
+            <div>Active Buses</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-bus"></i></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-info">
+            <div class="stat-number">@Model.ActiveRoutes</div>
+            <div>Active Routes</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-road"></i></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-info">
+            <div class="stat-number">@Model.TotalRiders</div>
+            <div>Today's Riders</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-users"></i></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-info">
+            <div class="stat-number">@Model.OnTimeRate%</div>
+            <div>On-Time Rate</div>
+        </div>
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
+    </div>
 </div>
 
-<div class="section-title"><div class="bar"></div><h2>Student Services</h2></div>
+<div class="section-title">
+    <div class="bar"></div>
+    <h2>Student Services</h2>
+</div>
 
 <div class="role-grid">
     <div class="role-card" onclick="location.href='/Student/FindRoute'">
-        <div class="role-header student"><h3><i class="fas fa-route"></i> Find Route</h3></div>
+        <div class="role-header student">
+            <h3><i class="fas fa-route"></i> Find Route</h3>
+        </div>
         <div class="role-body">
-            <ul class="feature-list"><li><i class="fas fa-check-circle"></i> Find best bus route</li><li><i class="fas fa-check-circle"></i> View ETA</li></ul>
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Find best bus route</li>
+                <li><i class="fas fa-check-circle"></i> View ETA</li>
+            </ul>
             <button class="role-btn">Find Route →</button>
         </div>
     </div>
 
     <div class="role-card" onclick="location.href='/Student/ScanQR'">
-        <div class="role-header student"><h3><i class="fas fa-qrcode"></i> Scan QR Code</h3></div>
+        <div class="role-header student">
+            <h3><i class="fas fa-qrcode"></i> Scan QR Code</h3>
+        </div>
         <div class="role-body">
-            <ul class="feature-list"><li><i class="fas fa-check-circle"></i> Scan bus QR code</li><li><i class="fas fa-check-circle"></i> Check occupancy</li></ul>
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Scan bus QR code</li>
+                <li><i class="fas fa-check-circle"></i> Check occupancy</li>
+            </ul>
             <button class="role-btn">Scan QR →</button>
         </div>
     </div>
 
     <div class="role-card" onclick="location.href='/Student/BusSchedules'">
-        <div class="role-header student"><h3><i class="fas fa-calendar-alt"></i> Bus Schedules</h3></div>
+        <div class="role-header student">
+            <h3><i class="fas fa-calendar-alt"></i> Bus Schedules</h3>
+        </div>
         <div class="role-body">
-            <ul class="feature-list"><li><i class="fas fa-check-circle"></i> View timetables</li><li><i class="fas fa-check-circle"></i> Filter by day</li></ul>
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> View timetables</li>
+                <li><i class="fas fa-check-circle"></i> Filter by day</li>
+            </ul>
             <button class="role-btn">View Schedules →</button>
         </div>
     </div>
 
     <div class="role-card" onclick="location.href='/Student/TrackETA'">
-        <div class="role-header student"><h3><i class="fas fa-map-marker-alt"></i> Live Tracking</h3></div>
+        <div class="role-header student">
+            <h3><i class="fas fa-map-marker-alt"></i> Live Tracking</h3>
+        </div>
         <div class="role-body">
-            <ul class="feature-list"><li><i class="fas fa-check-circle"></i> Real-time location</li><li><i class="fas fa-check-circle"></i> ETA updates</li></ul>
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Real-time location</li>
+                <li><i class="fas fa-check-circle"></i> ETA updates</li>
+            </ul>
             <button class="role-btn">Track ETA →</button>
         </div>
     </div>
 
     <div class="role-card" onclick="location.href='/Student/MergeAlerts'">
-        <div class="role-header student"><h3><i class="fas fa-bell"></i> Merge Alerts</h3></div>
+        <div class="role-header student">
+            <h3><i class="fas fa-bell"></i> Merge Alerts</h3>
+        </div>
         <div class="role-body">
-            <ul class="feature-list"><li><i class="fas fa-check-circle"></i> Route change alerts</li><li><i class="fas fa-check-circle"></i> Schedule updates</li></ul>
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Route change alerts</li>
+                <li><i class="fas fa-check-circle"></i> Schedule updates</li>
+            </ul>
             <button class="role-btn">View Alerts →</button>
         </div>
     </div>
 
     <div class="role-card" onclick="location.href='/Student/SubmitComplaint'">
-        <div class="role-header student"><h3><i class="fas fa-exclamation-triangle"></i> Submit Complaint</h3></div>
+        <div class="role-header student">
+            <h3><i class="fas fa-exclamation-triangle"></i> Submit Complaint</h3>
+        </div>
         <div class="role-body">
-            <ul class="feature-list"><li><i class="fas fa-check-circle"></i> Report issues</li><li><i class="fas fa-check-circle"></i> Track status</li></ul>
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> Report issues</li>
+                <li><i class="fas fa-check-circle"></i> Track status</li>
+            </ul>
             <button class="role-btn">Submit →</button>
         </div>
     </div>
 
     <div class="role-card" onclick="location.href='/Student/ViewChallan'">
-        <div class="role-header student"><h3><i class="fas fa-receipt"></i> View Challan</h3></div>
+        <div class="role-header student">
+            <h3><i class="fas fa-receipt"></i> View Challan</h3>
+        </div>
         <div class="role-body">
-            <ul class="feature-list"><li><i class="fas fa-check-circle"></i> View fines</li><li><i class="fas fa-check-circle"></i> Payment status</li></ul>
+            <ul class="feature-list">
+                <li><i class="fas fa-check-circle"></i> View fines</li>
+                <li><i class="fas fa-check-circle"></i> Payment status</li>
+            </ul>
             <button class="role-btn">View Challan →</button>
         </div>
     </div>
 </div>
+
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .stat-number {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #0A1E3F;
+    }
+
+    .stat-icon {
+        font-size: 2.5rem;
+        color: #FFD700;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .bar {
+        width: 4px;
+        height: 24px;
+        background: #FFD700;
+        border-radius: 2px;
+    }
+
+    .section-title h2 {
+        margin: 0;
+        font-size: 1.2rem;
+        color: #0A1E3F;
+    }
+
+    .role-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .role-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+        .role-card:hover {
+            transform: translateY(-5px);
+        }
+
+    .role-header {
+        padding: 1rem;
+        text-align: center;
+    }
+
+        .role-header.student {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+        }
+
+        .role-header h3 {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+    .role-body {
+        padding: 1rem;
+    }
+
+    .feature-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 1rem 0;
+    }
+
+        .feature-list li {
+            font-size: 0.75rem;
+            padding: 0.2rem 0;
+            color: #666;
+        }
+
+            .feature-list li i {
+                color: #27ae60;
+                margin-right: 0.3rem;
+            }
+
+    .role-btn {
+        width: 100%;
+        padding: 0.5rem;
+        background: #FFD700;
+        border: none;
+        border-radius: 10px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    @@media (max-width: 768px) {
+        .stats-grid, .role-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>

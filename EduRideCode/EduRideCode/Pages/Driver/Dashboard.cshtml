@@ -1,42 +1,43 @@
 ﻿@page
+@model EduRideCode.Pages.Driver.DashboardModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Driver Dashboard | EduRide";
-    ViewData["PageTitle"] = "Welcome back, Driver";
+    ViewData["PageTitle"] = "Welcome back, " + Model.DriverName;
     ViewData["PageSubtitle"] = "Manage your daily transit operations";
-    ViewData["UserInitials"] = "DR";
+    ViewData["UserInitials"] = Model.DriverName.Length >= 2 ? Model.DriverName.Substring(0, 2).ToUpper() : "DR";
 }
 
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-info">
             <h3>TODAY'S ROUTE</h3>
-            <div class="stat-number">A-101</div>
-            <div class="stat-change"><i class="fas fa-route"></i> Main Campus Express</div>
+            <div class="stat-number">@Model.CurrentRoute</div>
+            <div class="stat-change"><i class="fas fa-route"></i> Bus: @Model.AssignedBusNumber</div>
         </div>
         <div class="stat-icon"><i class="fas fa-map"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
             <h3>TOTAL STOPS</h3>
-            <div class="stat-number">12</div>
-            <div class="stat-change"><i class="fas fa-check-circle"></i> 8 completed</div>
+            <div class="stat-number">@Model.TotalStops</div>
+            <div class="stat-change"><i class="fas fa-check-circle"></i> @Model.CompletedStops completed</div>
         </div>
         <div class="stat-icon"><i class="fas fa-map-marker-alt"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
             <h3>ON-TIME RATE</h3>
-            <div class="stat-number">87%</div>
-            <div class="stat-change"><i class="fas fa-arrow-up"></i> +5% this week</div>
+            <div class="stat-number">@Model.OnTimeRate%</div>
+            <div class="stat-change"><i class="fas fa-clock"></i> Last 30 days</div>
         </div>
         <div class="stat-icon"><i class="fas fa-clock"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
             <h3>CURRENT OCCUPANCY</h3>
-            <div class="stat-number">65%</div>
-            <div class="stat-change"><i class="fas fa-users"></i> 42/65 seats</div>
+            <div class="stat-number">@Model.OccupancyPercentage%</div>
+            <div class="stat-change"><i class="fas fa-users"></i> @Model.CurrentOccupancy/@Model.MaxCapacity seats</div>
         </div>
         <div class="stat-icon"><i class="fas fa-bus"></i></div>
     </div>
@@ -116,37 +117,197 @@
             <tr><th>Stop No.</th><th>Stop Name</th><th>Scheduled Time</th><th>Status</th></tr>
         </thead>
         <tbody>
-            <tr><td>1</td><td>Main Campus</td><td>07:00 AM</td><td class="status-completed">✓ Completed</td></tr>
-            <tr><td>2</td><td>Engineering Block</td><td>07:15 AM</td><td class="status-completed">✓ Completed</td></tr>
-            <tr><td>3</td><td>Library</td><td>07:30 AM</td><td class="status-completed">✓ Completed</td></tr>
-            <tr><td>4</td><td>Hostel</td><td>07:45 AM</td><td class="status-current">● Current</td></tr>
-            <tr><td>5</td><td>City Station</td><td>08:00 AM</td><td class="status-pending">○ Pending</td></tr>
-            <tr><td>6</td><td>University Chowk</td><td>08:15 AM</td><td class="status-pending">○ Pending</td></tr>
+            @foreach (var stop in Model.TodaySchedules)
+            {
+                <tr>
+                    <td>@stop.StopNumber</td>
+                    <td>@stop.StopName</td>
+                    <td>@stop.ScheduledTime</td>
+                    <td>
+                        @if (stop.IsCompleted)
+                        {
+                            <span class="status-completed">✓ Completed</span>
+                        }
+                        else if (stop.IsCurrent)
+                        {
+                            <span class="status-current">● Current</span>
+                        }
+                        else
+                        {
+                            <span class="status-pending">○ Pending</span>
+                        }
+                    </td>
+                </tr>
+            }
         </tbody>
     </table>
 </div>
 
 <style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .stat-info h3 {
+        font-size: 0.8rem;
+        color: #666;
+        margin-bottom: 0.3rem;
+    }
+
+    .stat-number {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #0A1E3F;
+    }
+
+    .stat-change {
+        font-size: 0.7rem;
+        color: #666;
+        margin-top: 0.3rem;
+    }
+
+    .stat-icon {
+        font-size: 2.5rem;
+        color: #FFD700;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .bar {
+        width: 4px;
+        height: 24px;
+        background: #FFD700;
+        border-radius: 2px;
+    }
+
+    .section-title h2 {
+        margin: 0;
+        font-size: 1.2rem;
+        color: #0A1E3F;
+    }
+
+    .role-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .role-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+        .role-card:hover {
+            transform: translateY(-5px);
+        }
+
+    .role-header {
+        padding: 1rem;
+        text-align: center;
+    }
+
+        .role-header.driver {
+            background: linear-gradient(135deg, #0A1E3F, #1a3a6e);
+            color: white;
+        }
+
+        .role-header h3 {
+            margin: 0;
+            font-size: 1rem;
+        }
+
+    .role-body {
+        padding: 1rem;
+    }
+
+    .feature-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 1rem 0;
+    }
+
+        .feature-list li {
+            font-size: 0.75rem;
+            padding: 0.2rem 0;
+            color: #666;
+        }
+
+            .feature-list li i {
+                color: #27ae60;
+                margin-right: 0.3rem;
+            }
+
+    .role-btn {
+        width: 100%;
+        padding: 0.5rem;
+        background: #FFD700;
+        border: none;
+        border-radius: 10px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
     .schedule-card {
         background: white;
         border-radius: 20px;
         padding: 1.5rem;
         overflow-x: auto;
     }
+
     .schedule-table {
         width: 100%;
         border-collapse: collapse;
     }
-    .schedule-table th, .schedule-table td {
-        padding: 0.75rem;
-        text-align: left;
-        border-bottom: 1px solid #eee;
+
+        .schedule-table th, .schedule-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        .schedule-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+        }
+
+    .status-completed {
+        color: #27ae60;
+        font-weight: bold;
     }
-    .schedule-table th {
-        background: #f5f5f5;
-        font-weight: 600;
+
+    .status-current {
+        color: #f39c12;
+        font-weight: bold;
     }
-    .status-completed { color: #27ae60; }
-    .status-current { color: #f39c12; font-weight: bold; }
-    .status-pending { color: #7f8c8d; }
+
+    .status-pending {
+        color: #7f8c8d;
+    }
+
+    @@media (max-width: 768px) {
+        .stats-grid, .role-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
 </style>

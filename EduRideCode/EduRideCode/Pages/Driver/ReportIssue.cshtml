@@ -1,4 +1,5 @@
 ﻿@page
+@model EduRideCode.Pages.Driver.ReportIssueModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Report Issue | EduRide";
@@ -7,50 +8,88 @@
     ViewData["UserInitials"] = "DR";
 }
 
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success">@Model.SuccessMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger">@Model.ErrorMessage</div>
+}
+
 <div class="report-container">
     <div class="report-form-card">
-        <form id="reportForm">
+        <div class="driver-info">
+            <span><strong>Driver:</strong> @Model.DriverName</span>
+            <span><strong>Bus:</strong> @Model.BusNumber</span>
+            <span><strong>Route:</strong> @Model.RouteName</span>
+        </div>
+
+        <form method="post">
             <div class="form-group">
                 <label><i class="fas fa-tag"></i> Issue Category *</label>
-                <select id="category" class="form-control" required>
+                <select name="IssueType" class="form-control" required>
                     <option value="">-- Select Category --</option>
-                    <option value="mechanical">Mechanical Issue</option>
-                    <option value="operational">Operational Issue</option>
-                    <option value="passenger">Passenger Complaint</option>
-                    <option value="accident">Accident / Emergency</option>
-                    <option value="other">Other</option>
+                    <option value="Mechanical Issue">Mechanical Issue (Engine, Brakes, etc.)</option>
+                    <option value="Operational Issue">Operational Issue (Delay, Route, etc.)</option>
+                    <option value="Passenger Complaint">Passenger Complaint</option>
+                    <option value="Accident / Emergency">Accident / Emergency</option>
+                    <option value="Other">Other</option>
                 </select>
-            </div>
-
-            <div class="form-group">
-                <label><i class="fas fa-bus"></i> Bus Number</label>
-                <input type="text" id="busNumber" class="form-control" value="BUS-101" readonly>
-            </div>
-
-            <div class="form-group">
-                <label><i class="fas fa-route"></i> Route</label>
-                <input type="text" id="route" class="form-control" value="Route A-101 - Main Campus Express" readonly>
             </div>
 
             <div class="form-group">
                 <label><i class="fas fa-align-left"></i> Description *</label>
-                <textarea id="description" class="form-control" rows="5" placeholder="Please describe the issue in detail..." required></textarea>
+                <textarea name="Description" class="form-control" rows="5"
+                          placeholder="Please describe the issue in detail..." required></textarea>
             </div>
 
             <div class="form-group">
                 <label><i class="fas fa-flag"></i> Severity</label>
-                <select id="severity" class="form-control">
-                    <option value="low">Low - Minor issue</option>
-                    <option value="medium">Medium - Needs attention</option>
-                    <option value="high">High - Urgent</option>
-                    <option value="emergency">Emergency - Immediate action required</option>
+                <select name="Severity" class="form-control">
+                    <option value="Low">Low - Minor issue</option>
+                    <option value="Medium">Medium - Needs attention</option>
+                    <option value="High">High - Urgent</option>
+                    <option value="Emergency">Emergency - Immediate action required</option>
                 </select>
             </div>
 
-            <button type="button" class="btn-submit" onclick="reportIssue()">
+            <button type="submit" class="btn-submit">
                 <i class="fas fa-paper-plane"></i> Report Issue
             </button>
         </form>
+    </div>
+
+    <div class="history-card">
+        <h3><i class="fas fa-history"></i> Recent Issues Reported</h3>
+
+        @if (Model.IssueHistory.Count > 0)
+        {
+            <div class="issue-list">
+                @foreach (var issue in Model.IssueHistory)
+                {
+                    <div class="issue-item">
+                        <div class="issue-header">
+                            <span class="issue-id">#@issue.ComplaintId</span>
+                            <span class="issue-status @(issue.Status == "Resolved" ? "status-resolved" : "status-pending")">
+                                @issue.Status
+                            </span>
+                        </div>
+                        <div class="issue-type">@issue.ComplaintType</div>
+                        <div class="issue-description">@issue.Description</div>
+                        <div class="issue-date">Reported: @issue.CreatedAt.ToString("yyyy-MM-dd HH:mm")</div>
+                        @if (!string.IsNullOrEmpty(issue.AdminResponse))
+                        {
+                            <div class="issue-response"><strong>Response:</strong> @issue.AdminResponse</div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="no-issues">No issues reported yet.</div>
+        }
     </div>
 
     <div class="info-card">
@@ -84,23 +123,52 @@
 <style>
     .report-container {
         display: grid;
-        grid-template-columns: 1.5fr 1fr;
+        grid-template-columns: 1fr 1fr;
         gap: 1.5rem;
     }
-    .report-form-card, .info-card {
+
+    .report-form-card, .history-card, .info-card {
         background: white;
         border-radius: 20px;
         padding: 1.5rem;
     }
+
+    .report-form-card {
+        grid-column: span 2;
+    }
+
+    .history-card {
+        grid-column: span 1;
+    }
+
+    .info-card {
+        grid-column: span 1;
+    }
+
+    .driver-info {
+        display: flex;
+        gap: 1.5rem;
+        padding: 0.75rem;
+        background: #f5f5f5;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+    }
+
+        .driver-info span {
+            font-size: 0.9rem;
+        }
+
     .form-group {
         margin-bottom: 1.25rem;
     }
-    .form-group label {
-        display: block;
-        margin-bottom: 0.5rem;
-        font-weight: 500;
-        color: #0A1E3F;
-    }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #0A1E3F;
+        }
+
     .form-control {
         width: 100%;
         padding: 0.75rem;
@@ -108,9 +176,16 @@
         border-radius: 12px;
         font-size: 1rem;
     }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #FFD700;
+        }
+
     textarea.form-control {
         resize: vertical;
     }
+
     .btn-submit {
         width: 100%;
         padding: 0.75rem;
@@ -120,16 +195,92 @@
         border-radius: 12px;
         font-weight: 600;
         cursor: pointer;
+        font-size: 1rem;
     }
-    .info-card h3 {
+
+        .btn-submit:hover {
+            background: #e6c200;
+        }
+
+    .issue-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .issue-item {
+        padding: 0.75rem;
+        border: 1px solid #eee;
+        border-radius: 12px;
+    }
+
+    .issue-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+    }
+
+    .issue-id {
+        font-weight: bold;
         color: #0A1E3F;
-        margin-bottom: 1rem;
     }
+
+    .issue-status {
+        padding: 0.2rem 0.5rem;
+        border-radius: 10px;
+        font-size: 0.7rem;
+        font-weight: bold;
+    }
+
+    .status-pending {
+        background: #fff3cd;
+        color: #856404;
+    }
+
+    .status-resolved {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .issue-type {
+        font-weight: bold;
+        color: #e67e22;
+        margin-bottom: 0.25rem;
+    }
+
+    .issue-description {
+        font-size: 0.85rem;
+        color: #666;
+        margin-bottom: 0.5rem;
+    }
+
+    .issue-date {
+        font-size: 0.7rem;
+        color: #999;
+    }
+
+    .issue-response {
+        font-size: 0.8rem;
+        margin-top: 0.5rem;
+        padding: 0.5rem;
+        background: #f5f5f5;
+        border-radius: 8px;
+    }
+
+    .no-issues {
+        text-align: center;
+        padding: 2rem;
+        color: #999;
+    }
+
     .contact-list {
         display: flex;
         flex-direction: column;
         gap: 1rem;
     }
+
     .contact-item {
         display: flex;
         align-items: center;
@@ -138,40 +289,48 @@
         background: #f5f5f5;
         border-radius: 12px;
     }
-    .contact-item i {
-        font-size: 1.5rem;
-        color: #FFD700;
-    }
+
+        .contact-item i {
+            font-size: 1.5rem;
+            color: #FFD700;
+        }
+
     .contact-number {
         font-weight: bold;
         color: #0A1E3F;
     }
+
+    .alert {
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+    }
+
+    .alert-success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+    }
+
+    .alert-danger {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+    }
+
+    h3 {
+        color: #0A1E3F;
+        margin-bottom: 1rem;
+        font-size: 1.2rem;
+    }
+
     @@media (max-width: 768px) {
         .report-container {
             grid-template-columns: 1fr;
         }
+
+        .report-form-card, .history-card, .info-card {
+            grid-column: span 1;
+        }
     }
 </style>
-
-<script>
-    function reportIssue() {
-        const category = document.getElementById('category').value;
-        const description = document.getElementById('description').value;
-        
-        if (!category) {
-            alert('Please select an issue category');
-            return;
-        }
-        if (!description) {
-            alert('Please enter a description');
-            return;
-        }
-        
-        const severity = document.getElementById('severity').value;
-        const issueId = 'ISS-' + new Date().getFullYear() + '-' + Math.floor(Math.random() * 1000);
-        
-        alert(`✅ Issue reported successfully!\n\nIssue ID: ${issueId}\nCategory: ${category}\nSeverity: ${severity}\n\nAdmin has been notified.`);
-        
-        document.getElementById('reportForm').reset();
-    }
-</script>

@@ -14,8 +14,8 @@ namespace EduRideCode.Pages.Driver
             _context = context;
         }
 
-        // Driver ID (hardcoded for now - will come from session later)
-        private int DriverId = 1;  
+        // Driver ID - will get from session
+        private int DriverId;
 
         public string RouteName { get; set; } = "";
         public string RouteNumber { get; set; } = "";
@@ -25,9 +25,18 @@ namespace EduRideCode.Pages.Driver
         public int TotalStops { get; set; }
         public List<RouteStop> RouteStops { get; set; } = new();
 
-        public async Task OnGetAsync()
+        public async Task<IActionResult> OnGetAsync()
         {
+            // Get DriverId from session
+            DriverId = HttpContext.Session.GetInt32("DriverId") ?? 0;
+
+            if (DriverId == 0)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             await LoadRouteData();
+            return Page();
         }
 
         private async Task LoadRouteData()
@@ -93,7 +102,7 @@ namespace EduRideCode.Pages.Driver
                     DistanceFromPrevious = rs.DistanceFromPrevious,
                     EstimatedTimeMinutes = rs.EstimatedTimeMinutes,
                     IsCompleted = false,
-                    IsCurrent = (sequence == 3) 
+                    IsCurrent = (sequence == 3)
                 };
                 RouteStops.Add(stop);
                 sequence++;
