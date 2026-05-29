@@ -1,4 +1,5 @@
 ﻿@page
+@model EduRideCode.Pages.IndexModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Main Dashboard | EduRide";
@@ -11,32 +12,32 @@
     <div class="stat-card">
         <div class="stat-info">
             <h3>ACTIVE BUSES</h3>
-            <div class="stat-number">24</div>
-            <div class="stat-change"><i class="fas fa-arrow-up"></i> +3 this week</div>
+            <div class="stat-number">@Model.ActiveBuses</div>
+            <div class="stat-change"><i class="fas fa-arrow-up"></i> Active fleet</div>
         </div>
         <div class="stat-icon"><i class="fas fa-bus"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
             <h3>ACTIVE ROUTES</h3>
-            <div class="stat-number">18</div>
-            <div class="stat-change"><i class="fas fa-random"></i> 2 merged routes</div>
+            <div class="stat-number">@Model.ActiveRoutes</div>
+            <div class="stat-change"><i class="fas fa-random"></i> Operational routes</div>
         </div>
         <div class="stat-icon"><i class="fas fa-road"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
             <h3>TODAY'S RIDERS</h3>
-            <div class="stat-number">1,284</div>
-            <div class="stat-change"><i class="fas fa-arrow-up"></i> +12% from yesterday</div>
+            <div class="stat-number">@Model.TodayRiders</div>
+            <div class="stat-change"><i class="fas fa-users"></i> Total passengers</div>
         </div>
         <div class="stat-icon"><i class="fas fa-users"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
             <h3>ON-TIME RATE</h3>
-            <div class="stat-number">98.5%</div>
-            <div class="stat-change"><i class="fas fa-arrow-up"></i> +2.3% this month</div>
+            <div class="stat-number">@Model.OnTimeRate%</div>
+            <div class="stat-change"><i class="fas fa-clock"></i> Punctuality rate</div>
         </div>
         <div class="stat-icon"><i class="fas fa-clock"></i></div>
     </div>
@@ -48,7 +49,6 @@
 </div>
 
 <div class="role-grid">
-   
     <div class="role-card" onclick="location.href='/Student/Dashboard'">
         <div class="role-header student">
             <h3><i class="fas fa-graduation-cap"></i> Student Portal</h3>
@@ -111,34 +111,226 @@
     </div>
 </div>
 
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: 0.3s;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+    }
+
+    .stat-number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #0A1E3F;
+    }
+
+    .stat-icon i {
+        font-size: 2rem;
+        color: #FFD700;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .section-title .bar {
+        width: 4px;
+        height: 25px;
+        background: #FFD700;
+        border-radius: 2px;
+    }
+
+    .section-title h2 {
+        color: white;
+        font-size: 1.25rem;
+    }
+
+    .role-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .role-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        transition: 0.3s;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    .role-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+    }
+
+    .role-header {
+        padding: 1.5rem;
+        color: white;
+        text-align: center;
+    }
+
+    .role-header.student {
+        background: linear-gradient(135deg, #0A1E3F, #1A3A6B);
+    }
+
+    .role-header.driver {
+        background: linear-gradient(135deg, #1A3A6B, #0F2B4C);
+    }
+
+    .role-header.admin {
+        background: linear-gradient(135deg, #0F2B4C, #0A1E3F);
+    }
+
+    .role-header h3 {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .role-header i {
+        font-size: 1.5rem;
+    }
+
+    .role-body {
+        padding: 1.5rem;
+    }
+
+    .feature-list {
+        list-style: none;
+        margin-bottom: 1.5rem;
+    }
+
+    .feature-list li {
+        padding: 0.5rem 0;
+        color: #2C3E50;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .feature-list li i {
+        color: #FFD700;
+        font-size: 0.8rem;
+    }
+
+    .role-btn {
+        width: 100%;
+        padding: 0.75rem;
+        background: #0A1E3F;
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: 0.3s;
+        font-weight: 600;
+    }
+
+    .role-btn:hover {
+        background: #FFD700;
+        color: #0A1E3F;
+    }
+
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .chart-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+    }
+
+    .chart-card h4 {
+        margin-bottom: 1rem;
+        color: #0A1E3F;
+    }
+
+    canvas {
+        max-height: 250px;
+        width: 100%;
+    }
+
+    @@media (max-width: 768px) {
+        .stats-grid, .role-grid, .charts-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
 @section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
+        // Occupancy Chart
+        const occupancyData = @Html.Raw(Model.OccupancyData);
         const ctx1 = document.getElementById('occupancyChart').getContext('2d');
         new Chart(ctx1, {
-            type: 'line',
-            data: {
-                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-                datasets: [{
-                    label: 'Average Occupancy (%)',
-                    data: [65, 72, 78, 82, 88, 45, 30],
-                    borderColor: '#FFD700',
-                    backgroundColor: 'rgba(255,215,0,0.05)',
-                    borderWidth: 2,
-                    tension: 0.4,
-                    fill: true
-                }]
-            },
-            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+        type: 'line',
+        data: {
+        labels: ['7 Days Ago', '6 Days Ago', '5 Days Ago', '4 Days Ago', '3 Days Ago', 'Yesterday', 'Today'],
+        datasets: [{
+        label: 'Total Riders',
+        data: occupancyData,
+        borderColor: '#FFD700',
+        backgroundColor: 'rgba(255,215,0,0.05)',
+        borderWidth: 2,
+        tension: 0.4,
+        fill: true
+        }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: { legend: { position: 'bottom' } }
+        }
         });
 
+        // Route Distribution Chart
+        const routeLabels = @Html.Raw(Model.RouteLabels);
+        const chartData = @Html.Raw(Model.ChartData);
         const ctx2 = document.getElementById('routeChart').getContext('2d');
         new Chart(ctx2, {
-            type: 'doughnut',
-            data: {
-                labels: ['Route A', 'Route B', 'Route C', 'Route D'],
-                datasets: [{ data: [35, 28, 22, 15], backgroundColor: ['#FFD700', '#1A3A6B', '#0F2B4C', '#E6C200'] }]
-            },
-            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+        type: 'doughnut',
+        data: {
+        labels: routeLabels,
+        datasets: [{
+        data: chartData,
+        backgroundColor: ['#FFD700', '#1A3A6B', '#0F2B4C', '#E6C200', '#0A1E3F', '#F5A623']
+        }]
+        },
+        options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: { legend: { position: 'bottom' } }
+        }
         });
     </script>
 }

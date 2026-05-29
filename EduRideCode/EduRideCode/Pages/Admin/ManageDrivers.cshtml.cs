@@ -62,7 +62,7 @@ namespace EduRideCode.Pages.Admin
                     LicenseNumber = driver.LicenseNumber ?? "";
                     PhoneNumber = driver.PhoneNumber ?? "";
                     Address = driver.Address ?? "";
-                    AssignedBusId = driver.AssignedBusId;
+                    AssignedBusId = driver.AssignedBusId ?? 0;
                     Salary = driver.Salary;
                     Status = driver.Status ?? "Active";
                 }

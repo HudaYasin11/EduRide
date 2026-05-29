@@ -15,7 +15,7 @@
 
         public string Address { get; set; }
 
-        public int RouteId { get; set; }
+        public int? RouteId { get; set; }
 
         public DateTime CreatedAt { get; set; }
 

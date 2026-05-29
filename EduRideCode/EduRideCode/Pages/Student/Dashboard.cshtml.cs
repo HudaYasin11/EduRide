@@ -33,6 +33,14 @@ namespace EduRideCode.Pages.Student
 
         public async Task<IActionResult> OnGetAsync()
         {
+            Console.WriteLine("=== STUDENT DASHBOARD HIT ===");
+
+            StudentId = HttpContext.Session.GetInt32("StudentId") ?? 0;
+            StudentName = HttpContext.Session.GetString("StudentName") ?? "";
+
+            Console.WriteLine($"Session StudentId: {StudentId}");
+            Console.WriteLine($"Session StudentName: {StudentName}");
+
             // Get StudentId from session
             StudentId = HttpContext.Session.GetInt32("StudentId") ?? 0;
             StudentName = HttpContext.Session.GetString("StudentName") ?? "";

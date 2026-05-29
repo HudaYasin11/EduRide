@@ -11,7 +11,7 @@
         public string LicenseNumber { get; set; }
         public decimal Salary { get; set; }
         public DateTime CreatedAt { get; set; }
-        public int AssignedBusId { get; set; }
+        public int? AssignedBusId { get; set; }
         public string Status { get; set; } = "Active";
 
         // Navigation properties

@@ -42,6 +42,7 @@ namespace EduRideCode.Pages.Account
                 Email = email,
                 Password = password,
                 Role = role,
+                Status = "Pending",  // Admin needs to approve
                 CreatedAt = DateTime.Now
             };
 
@@ -58,7 +59,7 @@ namespace EduRideCode.Pages.Account
                     RegistrationNumber = registrationNumber ?? "",
                     PhoneNumber = phoneNumber ?? "",
                     Address = "",
-                    RouteId = 1,
+                    RouteId = null,  // ✅ Changed to null (no route assigned yet)
                     CreatedAt = DateTime.Now
                 };
                 _context.Students.Add(student);
@@ -75,7 +76,7 @@ namespace EduRideCode.Pages.Account
                     LicenseNumber = licenseNumber ?? "",
                     Salary = 50000,
                     CreatedAt = DateTime.Now,
-                    AssignedBusId = 1,
+                    AssignedBusId = null,  // ✅ Changed from 1 to null
                     Status = "Active"
                 };
                 _context.Drivers.Add(driver);

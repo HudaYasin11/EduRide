@@ -1,118 +1,184 @@
 ﻿@page
 @model EduRideCode.Pages.Account.LoginModel
 @{
-    Layout = "/Pages/Shared/_Layout.cshtml";
+    Layout = null;
     ViewData["Title"] = "Login | EduRide";
-    ViewData["PageTitle"] = "Welcome Back";
-    ViewData["PageSubtitle"] = "Login to your account";
 }
 
-<div class="login-container">
-    <div class="login-card">
-        <div class="login-header">
-            <i class="fas fa-bus"></i>
-            <h2>EduRide</h2>
-            <p>Campus Bus Management System</p>
-        </div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | EduRide</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
 
-        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
-        {
-            <div class="alert alert-danger">@Model.ErrorMessage</div>
-        }
+            body {
+                font-family: 'Poppins', sans-serif;
+                background: linear-gradient(135deg, #0A1E3F 0%, #0F2B4C 100%);
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+            }
 
-        <form method="post">
-            <div class="form-group">
-                <label><i class="fas fa-envelope"></i> Email</label>
-                <input type="email" name="Email" class="form-control" placeholder="Enter your email" required />
+            .login-container {
+                width: 100%;
+                max-width: 450px;
+            }
+
+            .login-card {
+                background: white;
+                border-radius: 24px;
+                padding: 2.5rem;
+                box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            }
+
+            .login-header {
+                text-align: center;
+                margin-bottom: 2rem;
+            }
+
+                .login-header i {
+                    font-size: 3rem;
+                    color: #FFD700;
+                }
+
+                .login-header h2 {
+                    color: #0A1E3F;
+                    font-size: 1.8rem;
+                    margin: 0.5rem 0;
+                }
+
+                .login-header p {
+                    color: #666;
+                    font-size: 0.9rem;
+                }
+
+            .form-group {
+                margin-bottom: 1.25rem;
+            }
+
+                .form-group label {
+                    display: block;
+                    margin-bottom: 0.5rem;
+                    color: #0A1E3F;
+                    font-weight: 500;
+                }
+
+                    .form-group label i {
+                        margin-right: 0.5rem;
+                        color: #FFD700;
+                    }
+
+            .form-control {
+                width: 100%;
+                padding: 0.85rem 1rem;
+                border: 2px solid #e0e0e0;
+                border-radius: 12px;
+                font-size: 1rem;
+                font-family: 'Poppins', sans-serif;
+            }
+
+                .form-control:focus {
+                    outline: none;
+                    border-color: #FFD700;
+                }
+
+            .btn-login {
+                width: 100%;
+                padding: 0.85rem;
+                background: #FFD700;
+                color: #0A1E3F;
+                border: none;
+                border-radius: 12px;
+                font-size: 1rem;
+                font-weight: 600;
+                cursor: pointer;
+                margin-top: 0.5rem;
+            }
+
+                .btn-login:hover {
+                    background: #E6C200;
+                    transform: translateY(-2px);
+                }
+
+            .alert-danger {
+                background: #fee;
+                color: #e74c3c;
+                padding: 0.75rem;
+                border-radius: 12px;
+                margin-bottom: 1.5rem;
+                text-align: center;
+            }
+
+            .alert-success {
+                background: #e8f5e9;
+                color: #27ae60;
+                padding: 0.75rem;
+                border-radius: 12px;
+                margin-bottom: 1.5rem;
+                text-align: center;
+            }
+
+            .login-footer {
+                text-align: center;
+                margin-top: 1.5rem;
+                padding-top: 1rem;
+                border-top: 1px solid #eee;
+            }
+
+                .login-footer a {
+                    color: #FFD700;
+                    text-decoration: none;
+                }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fas fa-bus"></i>
+                <h2>EduRide</h2>
+                <p>Campus Bus Management System</p>
             </div>
 
-            <div class="form-group">
-                <label><i class="fas fa-lock"></i> Password</label>
-                <input type="password" name="Password" class="form-control" placeholder="Enter your password" required />
+            @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+            {
+                <div class="alert-success">@Model.SuccessMessage</div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert-danger">@Model.ErrorMessage</div>
+            }
+
+            <form method="post">
+                <div class="form-group">
+                    <label><i class="fas fa-envelope"></i> Email Address</label>
+                    <input asp-for="Email" class="form-control" placeholder="Enter your email" required autofocus />
+                </div>
+
+                <div class="form-group">
+                    <label><i class="fas fa-lock"></i> Password</label>
+                    <input asp-for="Password" type="password" class="form-control" placeholder="Enter your password" required />
+                </div>
+
+                <button type="submit" class="btn-login">Login</button>
+            </form>
+
+            <div class="login-footer">
+                <p>Don't have an account? <a href="/Account/Signup">Sign up</a></p>
             </div>
-
-            <button type="submit" class="btn-login">
-                <i class="fas fa-sign-in-alt"></i> Login
-            </button>
-        </form>
-
-        <div class="login-footer">
-            <p>Don't have an account? <a href="/Account/Signup">Sign up here</a></p>
         </div>
     </div>
-</div>
-
-<style>
-    .login-container {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-height: 70vh;
-    }
-
-    .login-card {
-        background: white;
-        border-radius: 20px;
-        padding: 2rem;
-        width: 100%;
-        max-width: 400px;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    }
-
-    .login-header {
-        text-align: center;
-        margin-bottom: 2rem;
-    }
-
-        .login-header i {
-            font-size: 3rem;
-            color: #FFD700;
-        }
-
-        .login-header h2 {
-            color: #0A1E3F;
-            margin: 0.5rem 0;
-        }
-
-    .form-group {
-        margin-bottom: 1rem;
-    }
-
-        .form-group label {
-            display: block;
-            margin-bottom: 0.5rem;
-            color: #0A1E3F;
-            font-weight: 500;
-        }
-
-    .form-control {
-        width: 100%;
-        padding: 0.75rem;
-        border: 2px solid #e0e0e0;
-        border-radius: 12px;
-    }
-
-    .btn-login {
-        width: 100%;
-        padding: 0.75rem;
-        background: #FFD700;
-        color: #0A1E3F;
-        border: none;
-        border-radius: 12px;
-        font-weight: bold;
-        cursor: pointer;
-    }
-
-    .login-footer {
-        text-align: center;
-        margin-top: 1.5rem;
-    }
-
-    .alert-danger {
-        background: #f8d7da;
-        color: #721c24;
-        padding: 0.75rem;
-        border-radius: 12px;
-        margin-bottom: 1rem;
-    }
-</style>
+</body>
+</html>
