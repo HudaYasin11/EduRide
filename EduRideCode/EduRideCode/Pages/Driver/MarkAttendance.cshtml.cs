@@ -8,14 +8,13 @@ namespace EduRideCode.Pages.Driver
     public class MarkAttendanceModel : PageModel
     {
         private readonly EduRideDbContext _context;
-        private int _driverId;  // Will get from session
+        private int _driverId; 
 
         public MarkAttendanceModel(EduRideDbContext context)
         {
             _context = context;
         }
 
-        // Display properties
         public string DriverName { get; set; } = "";
         public string BusNumber { get; set; } = "";
         public string Shift { get; set; } = "";
@@ -25,14 +24,11 @@ namespace EduRideCode.Pages.Driver
         public string SuccessMessage { get; set; } = "";
         public string ErrorMessage { get; set; } = "";
 
-        // Status properties
         public bool HasCheckedIn { get; set; }
         public bool HasCheckedOut { get; set; }
 
-        // Lists
         public List<Attendance> AttendanceHistory { get; set; } = new List<Attendance>();
 
-        // Monthly stats
         public int PresentDays { get; set; }
         public int LateDays { get; set; }
         public int AbsentDays { get; set; }
@@ -40,7 +36,6 @@ namespace EduRideCode.Pages.Driver
 
         public async Task<IActionResult> OnGetAsync()
         {
-            // Get DriverId from session
             _driverId = HttpContext.Session.GetInt32("DriverId") ?? 0;
 
             if (_driverId == 0)
@@ -54,7 +49,6 @@ namespace EduRideCode.Pages.Driver
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // Get DriverId from session
             _driverId = HttpContext.Session.GetInt32("DriverId") ?? 0;
 
             if (_driverId == 0)
@@ -68,7 +62,6 @@ namespace EduRideCode.Pages.Driver
 
                 if (action == "checkin")
                 {
-                    // Check if already checked in today
                     var existing = await _context.Attendances
                         .FirstOrDefaultAsync(a => a.DriverId == _driverId && a.Date.Date == DateTime.Today);
 
@@ -79,7 +72,6 @@ namespace EduRideCode.Pages.Driver
                         return Page();
                     }
 
-                    // Create new attendance record
                     var newAttendance = new Attendance
                     {
                         DriverId = _driverId,
@@ -95,7 +87,6 @@ namespace EduRideCode.Pages.Driver
                 }
                 else if (action == "checkout")
                 {
-                    // Find today's attendance
                     var attendance = await _context.Attendances
                         .FirstOrDefaultAsync(a => a.DriverId == _driverId && a.Date.Date == DateTime.Today);
 
@@ -113,7 +104,6 @@ namespace EduRideCode.Pages.Driver
                         return Page();
                     }
 
-                    // Update checkout time
                     attendance.CheckOutTime = DateTime.Now;
                     attendance.Remarks = "Checked out";
                     await _context.SaveChangesAsync();
