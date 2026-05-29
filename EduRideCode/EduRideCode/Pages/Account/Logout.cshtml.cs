@@ -8,7 +8,7 @@ namespace EduRideCode.Pages.Account
         public IActionResult OnGet()
         {
             HttpContext.Session.Clear();
-            return RedirectToPage("/Account/Login");
+            return RedirectToPage("/Index");
         }
     }
 }

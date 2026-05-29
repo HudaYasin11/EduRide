@@ -12,8 +12,8 @@ builder.Services.AddScoped<EduRideCode.Services.ReportGenerator>();
 // ==========================================
 builder.Services.AddDbContext<EduRideDbContext>(options =>
     options.UseMySql(
-        "Server=localhost;Database=EduRideDB;Uid=root;Pwd=Beeru.344;",
-        ServerVersion.AutoDetect("Server=localhost;Database=EduRideDB;Uid=root;Pwd=Beeru.344;")
+        "Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;",
+        ServerVersion.AutoDetect("Server=localhost;Database=EduRideDB;Uid=root;Pwd=Ntspak12!@;")
     ));
 
 // ==========================================

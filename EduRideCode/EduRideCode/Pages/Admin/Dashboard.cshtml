@@ -12,32 +12,32 @@
     <div class="stat-card">
         <div class="stat-info">
             <h3>TOTAL BUSES</h3>
-            <div class="stat-number">24</div>
-            <div class="stat-change"><i class="fas fa-plus-circle"></i> +2 this month</div>
+            <div class="stat-number">@Model.TotalBuses</div>
+            <div class="stat-change"><i class="fas fa-plus-circle"></i> Active buses</div>
         </div>
         <div class="stat-icon"><i class="fas fa-bus"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
             <h3>TOTAL ROUTES</h3>
-            <div class="stat-number">18</div>
-            <div class="stat-change"><i class="fas fa-random"></i> 2 merged routes</div>
+            <div class="stat-number">@Model.TotalRoutes</div>
+            <div class="stat-change"><i class="fas fa-random"></i> Active routes</div>
         </div>
         <div class="stat-icon"><i class="fas fa-road"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
             <h3>ACTIVE DRIVERS</h3>
-            <div class="stat-number">12</div>
-            <div class="stat-change"><i class="fas fa-user-plus"></i> +1 this week</div>
+            <div class="stat-number">@Model.ActiveDrivers</div>
+            <div class="stat-change"><i class="fas fa-user-plus"></i> Currently working</div>
         </div>
         <div class="stat-icon"><i class="fas fa-users"></i></div>
     </div>
     <div class="stat-card">
         <div class="stat-info">
             <h3>PENDING COMPLAINTS</h3>
-            <div class="stat-number">5</div>
-            <div class="stat-change"><i class="fas fa-clock"></i> 3 resolved today</div>
+            <div class="stat-number">@Model.PendingComplaints</div>
+            <div class="stat-change"><i class="fas fa-clock"></i> Awaiting response</div>
         </div>
         <div class="stat-icon"><i class="fas fa-envelope"></i></div>
     </div>
@@ -153,6 +153,21 @@
             <button class="role-btn">View Analytics →</button>
         </div>
     </div>
+
+    @{
+        var userEmail = HttpContext.Session.GetString("UserEmail");
+    }
+    @if (userEmail == "admin@eduride.com")
+    {
+        <div class="role-card" onclick="location.href='/Admin/ManageUsers'">
+            <div class="role-header admin">
+                <h3><i class="fas fa-user-check"></i> Manage Users</h3>
+            </div>
+            <div class="role-body">
+                <button class="role-btn">Manage Users →</button>
+            </div>
+        </div>
+    }
 </div>
 
 <style>

@@ -44,58 +44,55 @@ namespace EduRideCode.Pages.Account
                 return Page();
             }
 
-            // Store basic user info in session
+            // Check if account is approved (except main admin)
+            if (user.Status != "Approved")
+            {
+                if (user.Status == "Pending")
+                {
+                    ErrorMessage = "Your account is pending admin approval. Please wait.";
+                }
+                else if (user.Status == "Rejected")
+                {
+                    ErrorMessage = "Your account has been rejected. Contact admin.";
+                }
+                return Page();
+            }
+
+            // Store user info in session
             HttpContext.Session.SetString("UserId", user.UserId.ToString());
             HttpContext.Session.SetString("UserEmail", user.Email);
             HttpContext.Session.SetString("UserRole", user.Role);
 
-            // For Driver role - VERIFY driver exists in Drivers table
-            if (user.Role == "Driver")
+            // Role-specific session data
+            if (user.Role == "Admin")
             {
-                var driver = await _context.Drivers
-                    .FirstOrDefaultAsync(d => d.UserId == user.UserId);
-
-                if (driver == null)
+                var admin = await _context.Admins.FirstOrDefaultAsync(a => a.UserId == user.UserId);
+                if (admin != null)
                 {
-                    ErrorMessage = "Driver profile not found. Please contact admin.";
-                    return Page();
+                    HttpContext.Session.SetInt32("AdminId", admin.AdminId);
+                    HttpContext.Session.SetString("AdminName", admin.Name);
                 }
-
-                HttpContext.Session.SetInt32("DriverId", driver.DriverId);
-                HttpContext.Session.SetString("DriverName", driver.Name);
+                return RedirectToPage("/Admin/Dashboard");
+            }
+            else if (user.Role == "Driver")
+            {
+                var driver = await _context.Drivers.FirstOrDefaultAsync(d => d.UserId == user.UserId);
+                if (driver != null)
+                {
+                    HttpContext.Session.SetInt32("DriverId", driver.DriverId);
+                    HttpContext.Session.SetString("DriverName", driver.Name);
+                }
                 return RedirectToPage("/Driver/Dashboard");
             }
-            // For Student role - VERIFY student exists in Students table
             else if (user.Role == "Student")
             {
-                var student = await _context.Students
-                    .FirstOrDefaultAsync(s => s.UserId == user.UserId);
-
-                if (student == null)
+                var student = await _context.Students.FirstOrDefaultAsync(s => s.UserId == user.UserId);
+                if (student != null)
                 {
-                    ErrorMessage = "Student profile not found. Please contact admin.";
-                    return Page();
+                    HttpContext.Session.SetInt32("StudentId", student.StudentId);
+                    HttpContext.Session.SetString("StudentName", student.Name);
                 }
-
-                HttpContext.Session.SetInt32("StudentId", student.StudentId);
-                HttpContext.Session.SetString("StudentName", student.Name);
                 return RedirectToPage("/Student/Dashboard");
-            }
-            // For Admin role - VERIFY admin exists in Admins table
-            else if (user.Role == "Admin")
-            {
-                var admin = await _context.Admins
-                    .FirstOrDefaultAsync(a => a.UserId == user.UserId);
-
-                if (admin == null)
-                {
-                    ErrorMessage = "Admin profile not found. Please contact admin.";
-                    return Page();
-                }
-
-                HttpContext.Session.SetInt32("AdminId", admin.AdminId);
-                HttpContext.Session.SetString("AdminName", admin.Name);
-                return RedirectToPage("/Admin/Dashboard");
             }
 
             return RedirectToPage("/Index");
