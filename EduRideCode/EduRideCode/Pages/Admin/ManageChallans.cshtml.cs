@@ -70,7 +70,7 @@ namespace EduRideCode.Pages.Admin
                     EditId = challan.ChallanId;
                     OffenderType = challan.OffenderType ?? "";
                     OffenderId = challan.OffenderId;
-                    BusId = challan.BusId;
+                    BusId = challan.BusId ?? 0;
                     Amount = challan.Amount;
                     ViolationType = challan.ViolationType ?? "";
                     Description = challan.Description ?? "";

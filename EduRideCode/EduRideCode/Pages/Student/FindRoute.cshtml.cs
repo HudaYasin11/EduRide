@@ -31,7 +31,6 @@ namespace EduRideCode.Pages.Student
 
         public async Task OnGetAsync()
         {
-            // Load locations from database stops
             LocationList = await _context.BusStops
                 .Select(s => s.StopName)
                 .Distinct()
@@ -52,10 +51,11 @@ namespace EduRideCode.Pages.Student
                 return Page();
             }
 
-            // Load locations
-            LocationList = await _context.BusStops.Select(s => s.StopName).Distinct().ToListAsync();
+            LocationList = await _context.BusStops
+                .Select(s => s.StopName)
+                .Distinct()
+                .ToListAsync();
 
-            // Search for routes that include both stops
             var allRoutes = await _context.Routes
                 .Include(r => r.Stops)
                 .ThenInclude(rs => rs.Stop)
@@ -78,17 +78,25 @@ namespace EduRideCode.Pages.Student
                     int toIndex = stopNames.IndexOf(Destination);
                     int stopsCount = System.Math.Abs(toIndex - fromIndex);
 
-                    // Calculate ETA based on distance
+                    var allStopNames = route.Stops?
+                        .OrderBy(s => s.StopOrder)
+                        .Select(s => s.Stop?.StopName ?? "")
+                        .Where(s => !string.IsNullOrEmpty(s))
+                        .ToList() ?? new List<string>();
+
+                    string routePath = string.Join(" → ", allStopNames);
+
                     double totalDistance = route.Stops?
                         .Where(s => s.StopOrder >= System.Math.Min(fromIndex, toIndex) && s.StopOrder <= System.Math.Max(fromIndex, toIndex))
                         .Sum(s => s.DistanceFromPrevious) ?? 5.0;
 
-                    int etaMinutes = (int)(totalDistance / 30 * 60);
+                    int etaMinutes = totalDistance > 0 ? (int)(totalDistance / 30 * 60) : 5;
 
                     SearchResults.Add(new RouteResult
                     {
                         RouteNo = route.RouteNumber,
                         RouteName = route.RouteName,
+                        RoutePath = routePath,
                         ETA = $"{etaMinutes}-{etaMinutes + 5} minutes",
                         Stops = stopsCount
                     });

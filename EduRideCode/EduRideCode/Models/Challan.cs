@@ -8,7 +8,7 @@
 
         public int OffenderId { get; set; }
 
-        public int BusId { get; set; }
+        public int? BusId { get; set; }
 
         // NEW FK
         public int IssuedByAdminId { get; set; }

@@ -24,9 +24,9 @@ namespace EduRideCode.Pages.Student
 
         public async Task OnGetAsync()
         {
-            // Get ALL challans from database (no filters for testing)
+            // Get ALL student challans without Include to avoid null BusId issues
             var allChallans = await _context.Challans
-                .Include(c => c.Bus)
+                .Where(c => c.OffenderType == "Student")
                 .OrderByDescending(c => c.IssueDate)
                 .ToListAsync();
 
@@ -40,7 +40,7 @@ namespace EduRideCode.Pages.Student
                     IssueDate = c.IssueDate.ToString("dd-MMM-yyyy"),
                     DueDate = c.DueDate.ToString("dd-MMM-yyyy"),
                     Status = c.Status,
-                    BusNumber = c.Bus?.BusNumber ?? "N/A"
+                    BusNumber = "N/A"
                 }).ToList();
 
             PaidChallans = allChallans
@@ -53,7 +53,7 @@ namespace EduRideCode.Pages.Student
                     IssueDate = c.IssueDate.ToString("dd-MMM-yyyy"),
                     PaidDate = c.PaidDate?.ToString("dd-MMM-yyyy") ?? "N/A",
                     Status = c.Status,
-                    BusNumber = c.Bus?.BusNumber ?? "N/A"
+                    BusNumber = "N/A"
                 }).ToList();
 
             TotalPendingAmount = PendingChallans.Sum(c => c.Amount);

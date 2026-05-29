@@ -34,7 +34,7 @@
                         <span><i class="fas fa-calendar"></i> Effective: @alert.EffectiveDate.ToString("dd-MMM-yyyy")</span>
                         <span><i class="fas fa-route"></i> New Route: @alert.NewRouteName</span>
                     </div>
-                    <button class="btn-view-schedule" onclick="alert('Viewing updated schedule for @alert.NewRouteName')">
+                    <button class="btn-view-schedule" onclick="viewSchedule('@alert.NewRouteName')">
                         View New Schedule →
                     </button>
                 </div>
@@ -58,6 +58,7 @@
 </div>
 
 <style>
+    /* Your existing styles remain the same */
     .alert-header {
         display: flex;
         justify-content: space-between;
@@ -199,3 +200,10 @@
         }
     }
 </style>
+
+<script>
+    function viewSchedule(routeName) {
+        // Redirect to Bus Schedules page with the route name
+        window.location.href = '/Student/BusSchedules?route=' + encodeURIComponent(routeName);
+    }
+</script>

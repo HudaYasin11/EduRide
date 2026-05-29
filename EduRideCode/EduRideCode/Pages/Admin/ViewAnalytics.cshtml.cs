@@ -73,14 +73,14 @@ namespace EduRideCode.Pages.Admin
             UnpaidChallans = unpaidChallans.Count;
             TotalUnpaidAmount = unpaidChallans.Sum(c => c.Amount);
 
-            // Average Occupancy
+        
             var buses = await _context.Buses.ToListAsync();
             if (buses.Any())
             {
                 AverageOccupancy = Math.Round(buses.Average(b => (double)b.CurrentOccupancy / b.Capacity * 100), 1);
             }
 
-            // On-Time Rate
+           
             var trips = await _context.Trips.ToListAsync();
             if (trips.Any())
             {
@@ -124,7 +124,6 @@ namespace EduRideCode.Pages.Admin
 
         private async Task LoadChartData()
         {
-            // 1. Weekly Occupancy Trends (last 7 days)
             var occupancyLabelsList = new List<string>();
             var occupancyValues = new List<int>();
 
