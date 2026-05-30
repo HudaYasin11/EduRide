@@ -8,14 +8,13 @@ namespace EduRideCode.Pages.Driver
     public class UpdateOccupancyModel : PageModel
     {
         private readonly EduRideDbContext _context;
-        private int _driverId;  // Will get from session
+        private int _driverId;  
 
         public UpdateOccupancyModel(EduRideDbContext context)
         {
             _context = context;
         }
 
-        // Display properties
         public string DriverName { get; set; } = "";
         public string BusNumber { get; set; } = "";
         public string RouteName { get; set; } = "";
@@ -27,12 +26,10 @@ namespace EduRideCode.Pages.Driver
         public string SuccessMessage { get; set; } = "";
         public string ErrorMessage { get; set; } = "";
 
-        // Stop list
         public List<StopOccupancy> Stops { get; set; } = new List<StopOccupancy>();
 
         public async Task<IActionResult> OnGetAsync()
         {
-            // Get DriverId from session
             _driverId = HttpContext.Session.GetInt32("DriverId") ?? 0;
 
             if (_driverId == 0)
@@ -46,7 +43,6 @@ namespace EduRideCode.Pages.Driver
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // Get DriverId from session
             _driverId = HttpContext.Session.GetInt32("DriverId") ?? 0;
 
             if (_driverId == 0)
@@ -65,12 +61,10 @@ namespace EduRideCode.Pages.Driver
                     int boarded = string.IsNullOrEmpty(boardedValue) ? 0 : int.Parse(boardedValue);
                     int stopSequence = string.IsNullOrEmpty(stopId) ? 0 : int.Parse(stopId);
 
-                    // Save this value for the stop
                     var stopValues = TempData["StopValues"] as Dictionary<int, int> ?? new Dictionary<int, int>();
                     stopValues[stopSequence] = boarded;
                     TempData["StopValues"] = stopValues;
 
-                    // Get current bus
                     var bus = await GetDriverBusAsync();
                     if (bus == null)
                     {
@@ -95,10 +89,8 @@ namespace EduRideCode.Pages.Driver
                         return Page();
                     }
 
-                    // Update bus occupancy
                     bus.CurrentOccupancy = newOccupancy;
 
-                    // Update status based on occupancy
                     if (newOccupancy >= bus.Capacity)
                     {
                         bus.Status = "Full";
@@ -207,7 +199,6 @@ namespace EduRideCode.Pages.Driver
                     OccupancyStatus = "Available";
                 }
 
-                // Get route info
                 var route = await _context.Routes
                     .FirstOrDefaultAsync(r => r.RouteId == bus.RouteId);
 
@@ -246,7 +237,6 @@ namespace EduRideCode.Pages.Driver
                     .OrderBy(rs => rs.StopOrder)
                     .ToListAsync();
 
-                // Get existing stop values from TempData
                 var stopValues = TempData["StopValues"] as Dictionary<int, int> ?? new Dictionary<int, int>();
 
                 Stops = new List<StopOccupancy>();
