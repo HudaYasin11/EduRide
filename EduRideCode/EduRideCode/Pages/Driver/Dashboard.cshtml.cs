@@ -14,9 +14,11 @@ namespace EduRideCode.Pages.Driver
             _context = context;
         }
 
+        // Properties from session
         public string DriverName { get; set; } = "";
         public int DriverId { get; set; }
 
+        // Properties from database
         public string AssignedBusNumber { get; set; } = "Not Assigned";
         public string CurrentRoute { get; set; } = "Not Assigned";
         public int CurrentOccupancy { get; set; }
@@ -26,18 +28,22 @@ namespace EduRideCode.Pages.Driver
         public int CompletedStops { get; set; }
         public int OnTimeRate { get; set; }
 
+        // Schedule for today
         public List<ScheduleItem> TodaySchedules { get; set; } = new List<ScheduleItem>();
 
         public async Task<IActionResult> OnGetAsync()
         {
+            // Get DriverId from session
             DriverId = HttpContext.Session.GetInt32("DriverId") ?? 0;
             DriverName = HttpContext.Session.GetString("DriverName") ?? "";
 
+            // DEBUG: Check what we got
             Console.WriteLine($"Dashboard - DriverId from session: {DriverId}");
             Console.WriteLine($"Dashboard - DriverName from session: {DriverName}");
 
             if (DriverId == 0)
             {
+                // Try to get from UserId if DriverId not found
                 var userId = HttpContext.Session.GetInt32("UserId");
                 if (userId.HasValue)
                 {
@@ -65,6 +71,7 @@ namespace EduRideCode.Pages.Driver
 
         private async Task LoadDriverData()
         {
+            // Get driver from database
             var driver = await _context.Drivers
                 .FirstOrDefaultAsync(d => d.DriverId == DriverId);
 
@@ -72,6 +79,7 @@ namespace EduRideCode.Pages.Driver
             {
                 DriverName = driver.Name ?? DriverName;
 
+                // Get assigned bus
                 var bus = await _context.Buses
                     .FirstOrDefaultAsync(b => b.BusId == driver.AssignedBusId);
 
@@ -86,6 +94,7 @@ namespace EduRideCode.Pages.Driver
                         OccupancyPercentage = (CurrentOccupancy * 100) / MaxCapacity;
                     }
 
+                    // Get route for this bus
                     var route = await _context.Routes
                         .FirstOrDefaultAsync(r => r.RouteId == bus.RouteId);
 
@@ -93,12 +102,14 @@ namespace EduRideCode.Pages.Driver
                     {
                         CurrentRoute = route.RouteName ?? "N/A";
 
+                        // Get total stops for this route
                         TotalStops = await _context.RouteStops
                             .CountAsync(rs => rs.RouteId == route.RouteId);
                     }
                 }
             }
 
+            // Calculate on-time rate from attendance (last 30 days)
             var thirtyDaysAgo = DateTime.Now.AddDays(-30);
             var attendances = await _context.Attendances
                 .Where(a => a.DriverId == DriverId && a.Date >= thirtyDaysAgo)
@@ -115,6 +126,7 @@ namespace EduRideCode.Pages.Driver
 
         private async Task LoadScheduleData()
         {
+            // Get driver's bus and route
             var driver = await _context.Drivers
                 .FirstOrDefaultAsync(d => d.DriverId == DriverId);
 
@@ -130,6 +142,7 @@ namespace EduRideCode.Pages.Driver
 
                     if (route != null)
                     {
+                        // Get stops for this route in order
                         var routeStops = await _context.RouteStops
                             .Include(rs => rs.Stop)
                             .Where(rs => rs.RouteId == route.RouteId)
@@ -141,6 +154,7 @@ namespace EduRideCode.Pages.Driver
 
                         foreach (var rs in routeStops)
                         {
+                            // For demo, consider first 3 stops as completed
                             bool isCompleted = sequence <= 3;
                             bool isCurrent = sequence == 4;
 
@@ -149,6 +163,7 @@ namespace EduRideCode.Pages.Driver
                                 completedCount++;
                             }
 
+                            // Calculate estimated time (7:00 AM + (sequence-1)*15 minutes)
                             var estimatedTime = new DateTime(DateTime.Today.Year, DateTime.Today.Month, DateTime.Today.Day, 7, 0, 0)
                                 .AddMinutes((sequence - 1) * 15);
 
