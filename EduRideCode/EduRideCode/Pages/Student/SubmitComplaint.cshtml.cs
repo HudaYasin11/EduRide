@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace EduRideCode.Pages.Student
@@ -50,21 +49,20 @@ namespace EduRideCode.Pages.Student
 
             IncidentDate = DateTime.Today;
 
-            await LoadRecentComplaints(1);
+            // Get student ID from session
+            int studentId = HttpContext.Session.GetInt32("StudentId") ?? 0;
+            await LoadRecentComplaints(studentId);
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // ========== BUSINESS LOGIC VALIDATIONS ==========
-
-            // 1. Validate Complaint Type
+            // Validation
             if (string.IsNullOrEmpty(ComplaintType))
             {
                 TempData["ErrorMessage"] = "Please select a complaint type";
                 return Page();
             }
 
-            // 2. Validate Description
             if (string.IsNullOrEmpty(Description))
             {
                 TempData["ErrorMessage"] = "Please enter a description";
@@ -77,48 +75,25 @@ namespace EduRideCode.Pages.Student
                 return Page();
             }
 
-            if (Description.Length > 500)
-            {
-                TempData["ErrorMessage"] = "Description cannot exceed 500 characters";
-                return Page();
-            }
-
-            // 3. Validate Incident Date
             if (IncidentDate > DateTime.Today)
             {
                 TempData["ErrorMessage"] = "Incident date cannot be in the future";
                 return Page();
             }
 
-            // 4. Validate Bus Number format (if provided)
-            if (!string.IsNullOrEmpty(BusNumber))
+            // Get student ID from session
+            int studentId = HttpContext.Session.GetInt32("StudentId") ?? 0;
+
+            if (studentId == 0)
             {
-                string busPattern = @"^BUS-\d{3}$";
-                if (!Regex.IsMatch(BusNumber.ToUpper(), busPattern))
-                {
-                    TempData["ErrorMessage"] = "Invalid Bus Number format. Use BUS-XXX (e.g., BUS-101)";
-                    return Page();
-                }
+                TempData["ErrorMessage"] = "Please login as a student to submit a complaint.";
+                return RedirectToPage("/Account/Login");
             }
-
-            // 5. Validate Route exists if selected
-            if (RouteId > 0)
-            {
-                var routeExists = await _context.Routes.AnyAsync(r => r.RouteId == RouteId);
-                if (!routeExists)
-                {
-                    TempData["ErrorMessage"] = "Selected route does not exist";
-                    return Page();
-                }
-            }
-
-            // ========== END VALIDATIONS ==========
-
-            int studentId = 1; // TODO: Replace with session
 
             var complaint = new Complaint
             {
                 StudentId = studentId,
+                RouteId = RouteId == 0 ? 0 : RouteId,
                 ComplaintType = ComplaintType,
                 Description = Description.Trim(),
                 Status = "Pending",
@@ -126,26 +101,14 @@ namespace EduRideCode.Pages.Student
                 AdminResponse = ""
             };
 
-            // Set RouteId only if selected
-            if (RouteId > 0)
-            {
-                complaint.RouteId = RouteId;
-            }
-
-            // Validate and set BusId if bus number provided
+            // If bus number provided, find bus ID
             if (!string.IsNullOrEmpty(BusNumber))
             {
                 var bus = await _context.Buses
                     .FirstOrDefaultAsync(b => b.BusNumber == BusNumber.ToUpper());
-
                 if (bus != null)
                 {
                     complaint.BusId = bus.BusId;
-                }
-                else
-                {
-                    TempData["ErrorMessage"] = $"Bus '{BusNumber}' not found in system";
-                    return Page();
                 }
             }
 
@@ -171,6 +134,12 @@ namespace EduRideCode.Pages.Student
 
         private async Task LoadRecentComplaints(int studentId)
         {
+            if (studentId == 0)
+            {
+                RecentComplaints = new List<RecentComplaint>();
+                return;
+            }
+
             var recent = await _context.Complaints
                 .Where(c => c.StudentId == studentId)
                 .OrderByDescending(c => c.CreatedAt)

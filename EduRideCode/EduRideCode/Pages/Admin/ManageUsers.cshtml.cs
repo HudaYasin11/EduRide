@@ -63,7 +63,7 @@ namespace EduRideCode.Pages.Admin
                         RegistrationNumber = "PENDING",
                         PhoneNumber = "",
                         Address = "",
-                        RouteId = 1,
+                        RouteId = null,
                         CreatedAt = DateTime.Now
                     };
                     _context.Students.Add(student);
@@ -80,10 +80,21 @@ namespace EduRideCode.Pages.Admin
                         LicenseNumber = "PENDING",
                         Salary = 0,
                         CreatedAt = DateTime.Now,
-                        AssignedBusId = null,  
+                        AssignedBusId = null,
                         Status = "Active"
                     };
                     _context.Drivers.Add(driver);
+                }
+                else if (user.Role == "Admin")
+                {
+                    var admin = new EduRideCode.Models.Admin
+                    {
+                        UserId = user.UserId,
+                        Name = "Pending Admin",
+                        Designation = "Sub-Administrator",
+                        CreatedAt = DateTime.Now
+                    };
+                    _context.Admins.Add(admin);
                 }
 
                 await _context.SaveChangesAsync();
@@ -104,8 +115,9 @@ namespace EduRideCode.Pages.Admin
 
         private async Task LoadUsers()
         {
+            // Show ALL pending users EXCEPT the core admin (admin@eduride.com)
             PendingUsers = await _context.Users
-                .Where(u => u.Status == "Pending" && u.Role != "Admin")
+                .Where(u => u.Status == "Pending" && u.Email != "admin@eduride.com")
                 .OrderBy(u => u.CreatedAt)
                 .ToListAsync();
 

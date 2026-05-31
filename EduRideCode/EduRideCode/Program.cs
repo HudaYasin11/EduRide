@@ -11,7 +11,6 @@ builder.Services.AddScoped<EduRideCode.Services.ReportGenerator>();
 // DATABASE CONTEXT (Entity Framework)
 // ==========================================
 // CLOUD DATABASE CONNECTION STRING
-//Chal raaha h beyyyyyyyy,,yayyyyyyyyyy
 string cloudConnectionString = "Server=157.180.51.251;Port=3306;Database=db261;Uid=hamda;Pwd=%glouTTfo^p6G4k3;";
 
 builder.Services.AddDbContext<EduRideDbContext>(options =>
