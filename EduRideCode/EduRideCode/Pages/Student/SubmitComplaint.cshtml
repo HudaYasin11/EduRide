@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Student.SubmitComplaintModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
@@ -40,9 +40,9 @@
             </div>
 
             <div class="form-group">
-                <label><i class="fas fa-route"></i> Select Route</label>
-                <select asp-for="RouteId" class="form-control">
-                    <option value="0">-- Select Route --</option>
+                <label><i class="fas fa-route"></i> Select Route *</label>
+                <select asp-for="RouteId" class="form-control" required>
+                    <option value="">-- Select Route --</option>
                     @if (Model.Routes != null)
                     {
                         @foreach (var route in Model.Routes)

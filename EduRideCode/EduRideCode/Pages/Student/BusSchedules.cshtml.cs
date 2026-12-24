@@ -32,8 +32,13 @@ namespace EduRideCode.Pages.Student
             _context = context;
         }
 
-        public async Task OnGetAsync()
+        public async Task OnGetAsync(string? route)
         {
+            if (!string.IsNullOrEmpty(route))
+            {
+                SelectedRoute = route;
+            }
+
             // Load filter options
             Routes = await _context.Routes
                 .Where(r => r.Status == "Active")

@@ -1,4 +1,5 @@
 using EduRideCode.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace EduRideCode
@@ -11,10 +12,18 @@ namespace EduRideCode
 
             try
             {
-                // 1. Users
-                var adminUser = new User { Email = "admin@eduride.pk", Password = "admin123", Role = "Admin" };
-                var driverUser = new User { Email = "driver1@eduride.pk", Password = "driver123", Role = "Driver" };
-                var studentUser = new User { Email = "student1@nu.edu.pk", Password = "student123", Role = "Student" };
+                var hasher = new PasswordHasher<User>();
+
+                // 1. Users (approved so seeded accounts can log in immediately)
+                var adminUser = new User { Email = "admin@eduride.com", Role = "Admin", Status = "Approved", ApprovedAt = DateTime.Now };
+                adminUser.Password = hasher.HashPassword(adminUser, "admin123");
+
+                var driverUser = new User { Email = "driver1@eduride.pk", Role = "Driver", Status = "Approved", ApprovedAt = DateTime.Now };
+                driverUser.Password = hasher.HashPassword(driverUser, "driver123");
+
+                var studentUser = new User { Email = "student1@nu.edu.pk", Role = "Student", Status = "Approved", ApprovedAt = DateTime.Now };
+                studentUser.Password = hasher.HashPassword(studentUser, "student123");
+
                 db.Users.AddRange(adminUser, driverUser, studentUser);
                 db.SaveChanges();
 

@@ -23,15 +23,28 @@ namespace EduRideCode.Pages.Student
             _context = context;
         }
 
-        public async Task OnGetAsync()
+        public async Task<IActionResult> OnGetAsync()
         {
-            var student = await _context.Students.FirstOrDefaultAsync();
+            int? studentId = HttpContext.Session.GetInt32("StudentId");
+            if (studentId == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            var student = await _context.Students.FindAsync(studentId.Value);
             UserInitials = student?.Name?.Length >= 2 ? student.Name.Substring(0, 2).ToUpper() : "ST";
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            var student = await _context.Students.FirstOrDefaultAsync();
+            int? studentId = HttpContext.Session.GetInt32("StudentId");
+            if (studentId == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            var student = await _context.Students.FindAsync(studentId.Value);
             UserInitials = student?.Name?.Length >= 2 ? student.Name.Substring(0, 2).ToUpper() : "ST";
 
             if (string.IsNullOrEmpty(ManualCode))

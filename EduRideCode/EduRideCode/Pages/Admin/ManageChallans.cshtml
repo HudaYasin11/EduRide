@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Admin.ManageChallansModel
 @{
     ViewData["Title"] = "Manage Challans";
@@ -110,10 +110,16 @@
                         <td class="action-buttons">
                             @if (challan.Status != "Paid")
                             {
-                                <a href="/Admin/ManageChallans?markPaid=@challan.ChallanId" class="btn-paid" onclick="return confirm('Mark this challan as paid?')">Mark Paid</a>
+                                <form method="post" asp-page-handler="MarkPaid" style="display:inline;" onsubmit="return confirm('Mark this challan as paid?')">
+                                    <input type="hidden" name="markPaidId" value="@challan.ChallanId" />
+                                    <button type="submit" class="btn-paid" style="border:none;cursor:pointer;">Mark Paid</button>
+                                </form>
                             }
                             <a href="/Admin/ManageChallans?editId=@challan.ChallanId" class="btn-edit">Edit</a>
-                            <a href="/Admin/ManageChallans?deleteId=@challan.ChallanId" class="btn-delete" onclick="return confirm('Delete this challan?')">Delete</a>
+                            <form method="post" asp-page-handler="Delete" style="display:inline;" onsubmit="return confirm('Delete this challan?')">
+                                <input type="hidden" name="deleteId" value="@challan.ChallanId" />
+                                <button type="submit" class="btn-delete" style="border:none;cursor:pointer;">Delete</button>
+                            </form>
                         </td>
                     </tr>
                 }

@@ -5,18 +5,17 @@ using EduRideCode.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddScoped<EduRideCode.Services.ReportGenerator>();
 
 // ==========================================
 // DATABASE CONTEXT (Entity Framework)
 // ==========================================
-// CLOUD DATABASE CONNECTION STRING
-string cloudConnectionString = "Server=157.180.51.251;Port=3306;Database=db261;Uid=hamda;Pwd=%glouTTfo^p6G4k3;";
+string connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found. Configure it in appsettings.json or via the ConnectionStrings__DefaultConnection environment variable.");
 
 builder.Services.AddDbContext<EduRideDbContext>(options =>
     options.UseMySql(
-        cloudConnectionString,
-        ServerVersion.AutoDetect(cloudConnectionString)
+        connectionString,
+        new MySqlServerVersion(new Version(8, 0, 0))
     ));
 
 // ==========================================
@@ -63,20 +62,28 @@ builder.Services.AddHttpContextAccessor();
 var app = builder.Build();
 
 // ==========================================
-// SIMPLE MIDDLEWARE
-// ==========================================
-app.Use(async (context, next) =>
-{
-    await next();
-});
-
-// ==========================================
-// LOG APPLICATION START
+// STARTUP INITIALIZATION (Seeding + Logging)
 // ==========================================
 using (var scope = app.Services.CreateScope())
 {
-    var logger = scope.ServiceProvider.GetRequiredService<IAppLogger>();
-    logger.Information("🚀 EduRide Application Started");
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<EduRideDbContext>();
+        if (db.Database.CanConnect())
+        {
+            DbSeeder.Seed(db);
+            var logger = scope.ServiceProvider.GetRequiredService<IAppLogger>();
+            logger.Information("EduRide Application Started");
+        }
+        else
+        {
+            Console.Error.WriteLine("[EduRide] Warning: Could not connect to MySQL database on startup. Check ConnectionStrings:DefaultConnection and ensure migrations are applied.");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"[EduRide] Startup initialization warning: {ex.Message}");
+    }
 }
 
 // ==========================================
@@ -88,7 +95,11 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// Skip HTTPS redirection inside HTTP-only containers (e.g., Render/Docker on port 8080)
+if (!string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase))
+{
+    app.UseHttpsRedirection();
+}
 app.UseStaticFiles();
 app.UseRouting();
 app.UseSession();

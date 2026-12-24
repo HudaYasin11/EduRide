@@ -90,14 +90,19 @@ namespace EduRideCode.Pages.Driver
                 var bus = await _context.Buses
                     .FirstOrDefaultAsync(b => b.BusId == driver.AssignedBusId);
 
-                int busId = bus != null ? bus.BusId : 0;
-                int routeId = bus != null ? bus.RouteId : 0;
+                if (bus == null)
+                {
+                    ErrorMessage = "Cannot report an issue because no bus/route is currently assigned to you.";
+                    await LoadDriverInfo();
+                    await LoadIssueHistory();
+                    return Page();
+                }
 
                 Complaint newComplaint = new Complaint
                 {
                     StudentId = null,
-                    RouteId = routeId,
-                    BusId = busId,
+                    RouteId = bus.RouteId,
+                    BusId = bus.BusId,
                     ComplaintType = issueType,
                     Description = description + " [Severity: " + severity + "] [Reported by Driver: " + driver.Name + "]",
                     Status = "Pending",

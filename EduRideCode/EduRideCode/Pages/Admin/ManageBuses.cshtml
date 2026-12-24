@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Admin.ManageBusesModel
 @{
     ViewData["Title"] = "Manage Buses";
@@ -68,7 +68,10 @@
                         <td>@bus.TotalRouteTime mins</td>
                         <td class="action-buttons">
                             <a href="/Admin/ManageBuses?editId=@bus.BusId" class="btn-edit">Edit</a>
-                            <a href="/Admin/ManageBuses?deleteId=@bus.BusId" class="btn-delete" onclick="return confirm('Delete this bus?')">Delete</a>
+                            <form method="post" asp-page-handler="Delete" style="display:inline;" onsubmit="return confirm('Delete this bus?')">
+                                <input type="hidden" name="deleteId" value="@bus.BusId" />
+                                <button type="submit" class="btn-delete" style="border:none;cursor:pointer;">Delete</button>
+                            </form>
                         </td>
                     </tr>
                 }

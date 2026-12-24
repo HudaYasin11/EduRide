@@ -350,7 +350,7 @@ namespace EduRideCode.Migrations
                     b.Property<int>("Age")
                         .HasColumnType("int");
 
-                    b.Property<int>("AssignedBusId")
+                    b.Property<int?>("AssignedBusId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
@@ -823,9 +823,7 @@ namespace EduRideCode.Migrations
                 {
                     b.HasOne("Bus", "AssignedBus")
                         .WithMany()
-                        .HasForeignKey("AssignedBusId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("AssignedBusId");
 
                     b.HasOne("EduRideCode.Models.User", "User")
                         .WithMany()

@@ -40,37 +40,17 @@ namespace EduRideCode.Pages.Admin
         public int Month { get; set; }
         public int Year { get; set; }
 
-        public async Task OnGetAsync(string month, int? editId, int? deleteId, int? markPaid)
+        public async Task<IActionResult> OnGetAsync(string month, int? editId)
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             SelectedMonth = string.IsNullOrEmpty(month) ? DateTime.Now.ToString("yyyy-MM") : month;
             SelectedMonthName = GetMonthName(SelectedMonth);
 
             await LoadAllDataAsync();
-
-            if (deleteId.HasValue)
-            {
-                var salary = await _context.Salaries.FindAsync(deleteId.Value);
-                if (salary != null)
-                {
-                    _context.Salaries.Remove(salary);
-                    await _context.SaveChangesAsync();
-                    _logger.Information($"Salary record #{salary.SalaryId} deleted");
-                    await LoadAllDataAsync();
-                }
-            }
-
-            if (markPaid.HasValue)
-            {
-                var salary = await _context.Salaries.FindAsync(markPaid.Value);
-                if (salary != null && salary.Status != "Paid")
-                {
-                    salary.Status = "Paid";
-                    salary.PaymentDate = DateTime.Now;
-                    await _context.SaveChangesAsync();
-                    _logger.Information($"Salary #{salary.SalaryId} marked as paid");
-                    await LoadAllDataAsync();
-                }
-            }
 
             if (editId.HasValue)
             {
@@ -86,10 +66,57 @@ namespace EduRideCode.Pages.Admin
                     Year = salary.Year;
                 }
             }
+            else
+            {
+                Month = int.Parse(SelectedMonth.Split('-')[1]);
+                Year = int.Parse(SelectedMonth.Split('-')[0]);
+            }
+
+            return Page();
+        }
+
+        public async Task<IActionResult> OnPostDeleteAsync(int deleteId, string? month)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            var salary = await _context.Salaries.FindAsync(deleteId);
+            if (salary != null)
+            {
+                _context.Salaries.Remove(salary);
+                await _context.SaveChangesAsync();
+                _logger.Information($"Salary record #{salary.SalaryId} deleted");
+            }
+            return RedirectToPage(new { month });
+        }
+
+        public async Task<IActionResult> OnPostMarkPaidAsync(int markPaidId, string? month)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            var salary = await _context.Salaries.FindAsync(markPaidId);
+            if (salary != null && salary.Status != "Paid")
+            {
+                salary.Status = "Paid";
+                salary.PaymentDate = DateTime.Now;
+                await _context.SaveChangesAsync();
+                _logger.Information($"Salary #{salary.SalaryId} marked as paid");
+            }
+            return RedirectToPage(new { month });
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 string isEditValue = Request.Form["IsEdit"].ToString();
@@ -101,12 +128,14 @@ namespace EduRideCode.Pages.Admin
                 string yearValue = Request.Form["Year"].ToString();
 
                 IsEdit = isEditValue == "True";
-                EditId = string.IsNullOrEmpty(editIdValue) ? 0 : int.Parse(editIdValue);
-                DriverId = string.IsNullOrEmpty(driverIdValue) ? 0 : int.Parse(driverIdValue);
-                Amount = string.IsNullOrEmpty(amountValue) ? 0 : decimal.Parse(amountValue);
+                EditId = int.TryParse(editIdValue, out int parsedEditId) ? parsedEditId : 0;
+                DriverId = int.TryParse(driverIdValue, out int parsedDriverId) ? parsedDriverId : 0;
+                Amount = decimal.TryParse(amountValue, out decimal parsedAmount) ? parsedAmount : 0;
                 Status = statusValue ?? "Pending";
-                Month = string.IsNullOrEmpty(monthValue) ? DateTime.Now.Month : int.Parse(monthValue);
-                Year = string.IsNullOrEmpty(yearValue) ? DateTime.Now.Year : int.Parse(yearValue);
+                Month = int.TryParse(monthValue, out int parsedMonth) && parsedMonth is >= 1 and <= 12 ? parsedMonth : DateTime.Now.Month;
+                Year = int.TryParse(yearValue, out int parsedYear) && parsedYear >= 2000 ? parsedYear : DateTime.Now.Year;
+                SelectedMonth = $"{Year}-{Month:D2}";
+                SelectedMonthName = GetMonthName(SelectedMonth);
 
                 if (DriverId <= 0)
                 {
@@ -162,7 +191,7 @@ namespace EduRideCode.Pages.Admin
                         Status = Status,
                         Month = Month,
                         Year = Year,
-                        PaymentDate = Status == "Paid" ? DateTime.Now : DateTime.Now
+                        PaymentDate = DateTime.Now
                     };
                     _context.Salaries.Add(newSalary);
                     await _context.SaveChangesAsync();

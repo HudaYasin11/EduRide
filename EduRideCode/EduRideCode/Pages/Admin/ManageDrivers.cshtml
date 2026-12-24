@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Admin.ManageDriversModel
 @{
     ViewData["Title"] = "Manage Drivers";
@@ -136,7 +136,10 @@
                         </td>
                         <td class="action-buttons">
                             <a href="/Admin/ManageDrivers?editId=@driver.DriverId" class="btn-edit">Edit</a>
-                            <a href="/Admin/ManageDrivers?deleteId=@driver.DriverId" class="btn-delete" onclick="return confirm('Delete this driver?')">Delete</a>
+                            <form method="post" asp-page-handler="Delete" style="display:inline;" onsubmit="return confirm('Delete this driver?')">
+                                <input type="hidden" name="deleteId" value="@driver.DriverId" />
+                                <button type="submit" class="btn-delete" style="border:none;cursor:pointer;">Delete</button>
+                            </form>
                         </td>
                     </tr>
                 }

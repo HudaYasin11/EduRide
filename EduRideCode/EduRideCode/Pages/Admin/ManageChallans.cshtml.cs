@@ -32,34 +32,14 @@ namespace EduRideCode.Pages.Admin
         public string Description { get; set; } = "";
         public string ErrorMessage { get; set; } = "";
 
-        public async Task OnGetAsync(int? editId, int? deleteId, int? markPaid)
+        public async Task<IActionResult> OnGetAsync(int? editId)
         {
-            await LoadAllDataAsync();
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
 
-            if (deleteId.HasValue)
-            {
-                var challan = await _context.Challans.FindAsync(deleteId.Value);
-                if (challan != null)
-                {
-                    _context.Challans.Remove(challan);
-                    await _context.SaveChangesAsync();
-                    _logger.Information($"Challan #{challan.ChallanId} deleted");
-                    await LoadAllDataAsync();
-                }
-            }
-            if (markPaid.HasValue)
-            {
-                var challan = await _context.Challans.FindAsync(markPaid.Value);
-                if (challan != null && challan.Status == "Unpaid")
-                {
-                    challan.Status = "Paid";
-                    challan.PaidDate = DateTime.Now;
-                    challan.PaymentMethod = "Cash";  // ← Or let user choose
-                    await _context.SaveChangesAsync();
-                    _logger.Information($"Challan #{challan.ChallanId} marked as paid");
-                    await LoadAllDataAsync();
-                }
-            }
+            await LoadAllDataAsync();
 
             if (editId.HasValue)
             {
@@ -76,10 +56,54 @@ namespace EduRideCode.Pages.Admin
                     Description = challan.Description ?? "";
                 }
             }
+
+            return Page();
+        }
+
+        public async Task<IActionResult> OnPostDeleteAsync(int deleteId)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            var challan = await _context.Challans.FindAsync(deleteId);
+            if (challan != null)
+            {
+                _context.Challans.Remove(challan);
+                await _context.SaveChangesAsync();
+                _logger.Information($"Challan #{challan.ChallanId} deleted");
+            }
+            return RedirectToPage();
+        }
+
+        public async Task<IActionResult> OnPostMarkPaidAsync(int markPaidId)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            var challan = await _context.Challans.FindAsync(markPaidId);
+            if (challan != null && challan.Status == "Unpaid")
+            {
+                challan.Status = "Paid";
+                challan.PaidDate = DateTime.Now;
+                challan.PaymentMethod = "Cash";
+                await _context.SaveChangesAsync();
+                _logger.Information($"Challan #{challan.ChallanId} marked as paid");
+            }
+            return RedirectToPage();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            int? adminId = HttpContext.Session.GetInt32("AdminId");
+            if (adminId == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 string isEditValue = Request.Form["IsEdit"].ToString();
@@ -92,11 +116,11 @@ namespace EduRideCode.Pages.Admin
                 string descriptionValue = Request.Form["Description"].ToString();
 
                 IsEdit = isEditValue == "True";
-                EditId = string.IsNullOrEmpty(editIdValue) ? 0 : int.Parse(editIdValue);
+                EditId = int.TryParse(editIdValue, out int parsedEditId) ? parsedEditId : 0;
                 OffenderType = offenderTypeValue ?? "";
-                OffenderId = string.IsNullOrEmpty(offenderIdValue) ? 0 : int.Parse(offenderIdValue);
-                BusId = string.IsNullOrEmpty(busIdValue) ? 0 : int.Parse(busIdValue);
-                Amount = string.IsNullOrEmpty(amountValue) ? 0 : decimal.Parse(amountValue);
+                OffenderId = int.TryParse(offenderIdValue, out int parsedOffenderId) ? parsedOffenderId : 0;
+                BusId = int.TryParse(busIdValue, out int parsedBusId) ? parsedBusId : 0;
+                Amount = decimal.TryParse(amountValue, out decimal parsedAmount) ? parsedAmount : 0;
                 ViolationType = violationTypeValue ?? "";
                 Description = descriptionValue ?? "";
 
@@ -163,7 +187,7 @@ namespace EduRideCode.Pages.Admin
                         Status = "Unpaid",
                         IssueDate = DateTime.Now,
                         DueDate = DateTime.Now.AddDays(14),
-                        IssuedByAdminId = 1
+                        IssuedByAdminId = adminId.Value
                     };
                     _context.Challans.Add(newChallan);
                     await _context.SaveChangesAsync();

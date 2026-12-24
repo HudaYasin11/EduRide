@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Student.FindRouteModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
@@ -46,7 +46,7 @@
                         <input type="radio" asp-for="Shift" value="Morning" checked> 🌅 Morning (7:00 AM - 4:00 PM)
                     </label>
                     <label class="shift-option">
-                        <input type="radio" asp-for="Shift" value="Evening"> 🌙 Evening (11:00 PM - 6:00 PM)
+                        <input type="radio" asp-for="Shift" value="Evening"> 🌙 Evening (11:00 AM - 6:00 PM)
                     </label>
                 </div>
             </div>
@@ -71,7 +71,13 @@
                             <div class="route-time"><i class="fas fa-clock"></i> ETA: @route.ETA</div>
                             <div class="route-stops"><i class="fas fa-map-marker-alt"></i> @route.Stops stops</div>
                         </div>
-                        <button class="btn-view-details" onclick="showRouteDetails('@route.RouteNo', '@route.RouteName', '@route.RoutePath', '@route.ETA', @route.Stops)">
+                        <button type="button" class="btn-view-details"
+                                data-routeno="@route.RouteNo"
+                                data-routename="@route.RouteName"
+                                data-routepath="@route.RoutePath"
+                                data-eta="@route.ETA"
+                                data-stops="@route.Stops"
+                                onclick="showRouteDetailsFromButton(this)">
                             View Details
                         </button>
                     </div>
@@ -323,14 +329,14 @@
 <script>
     let currentRouteName = '';
 
-    function showRouteDetails(routeNo, routeName, routePath, eta, stops) {
-        document.getElementById('modalRouteTitle').innerHTML = '<i class="fas fa-route"></i> ' + routeName;
-        document.getElementById('modalRouteNo').innerText = routeNo;
-        document.getElementById('modalRouteName').innerText = routeName;
-        document.getElementById('modalRoutePath').innerText = routePath;
-        document.getElementById('modalETA').innerText = eta;
-        document.getElementById('modalStops').innerText = stops;
-        currentRouteName = routeName;
+    function showRouteDetailsFromButton(btn) {
+        document.getElementById('modalRouteTitle').innerHTML = '<i class="fas fa-route"></i> ' + btn.dataset.routename;
+        document.getElementById('modalRouteNo').innerText = btn.dataset.routeno;
+        document.getElementById('modalRouteName').innerText = btn.dataset.routename;
+        document.getElementById('modalRoutePath').innerText = btn.dataset.routepath;
+        document.getElementById('modalETA').innerText = btn.dataset.eta;
+        document.getElementById('modalStops').innerText = btn.dataset.stops;
+        currentRouteName = btn.dataset.routename;
         document.getElementById('routeModal').style.display = 'flex';
     }
 

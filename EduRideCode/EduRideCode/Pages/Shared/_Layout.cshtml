@@ -565,7 +565,7 @@
                         <li class="nav-item"><a href="/Admin/ManageChallans" class="nav-link"><i class="fas fa-receipt"></i><span>Challans</span></a></li>
                         <li class="nav-item"><a href="/Admin/ViewComplaints" class="nav-link"><i class="fas fa-envelope"></i><span>Complaints</span></a></li>
                         <li class="nav-item"><a href="/Admin/ManageDriverPay" class="nav-link"><i class="fas fa-money-bill"></i><span>Driver Pay</span></a></li>
-                        <li class="nav-item"><a href="/Admin/Analytics" class="nav-link"><i class="fas fa-chart-line"></i><span>Analytics</span></a></li>
+                        <li class="nav-item"><a href="/Admin/ViewAnalytics" class="nav-link"><i class="fas fa-chart-line"></i><span>Analytics</span></a></li>
                         @if (Context.Session.GetString("UserEmail") == "admin@eduride.com")
                         {
                             <li class="nav-item"><a href="/Admin/ManageUsers" class="nav-link"><i class="fas fa-user-check"></i><span>Manage Users</span></a></li>
@@ -610,11 +610,6 @@
         }
         updateDateTime();
         setInterval(updateDateTime, 60000); // Update every minute
-
-        // Auto logout on tab close
-        window.addEventListener('beforeunload', function() {
-        navigator.sendBeacon('/Account/Logout', null);
-        });
     </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>

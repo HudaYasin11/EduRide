@@ -1,4 +1,4 @@
-﻿using EduRideCode.BL.Logging;
+using EduRideCode.BL.Logging;
 using EduRideCode.Models;
 
 namespace EduRideCode.BL
@@ -27,7 +27,7 @@ namespace EduRideCode.BL
                 return 0;
             }
 
-            int etaMinutes = (distanceInKm / averageSpeedKmh) * 60;
+            int etaMinutes = (int)Math.Round(((double)distanceInKm / averageSpeedKmh) * 60);
 
             _logger.Debug("ETA calculated: " + distanceInKm + "km at " + averageSpeedKmh + "km/h = " + etaMinutes + " minutes");
 

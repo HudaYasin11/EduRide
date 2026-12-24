@@ -58,12 +58,17 @@ namespace EduRideCode.Pages.Driver
 
                 if (action == "updateoccupancy")
                 {
-                    int boarded = string.IsNullOrEmpty(boardedValue) ? 0 : int.Parse(boardedValue);
-                    int stopSequence = string.IsNullOrEmpty(stopId) ? 0 : int.Parse(stopId);
+                    if (!int.TryParse(boardedValue, out int boarded))
+                    {
+                        ErrorMessage = "Please enter a valid passenger count.";
+                        await LoadAllData();
+                        return Page();
+                    }
+                    int stopSequence = int.TryParse(stopId, out int parsedStop) ? parsedStop : 0;
 
-                    var stopValues = TempData["StopValues"] as Dictionary<int, int> ?? new Dictionary<int, int>();
+                    var stopValues = LoadStopValues();
                     stopValues[stopSequence] = boarded;
-                    TempData["StopValues"] = stopValues;
+                    SaveStopValues(stopValues);
 
                     var bus = await GetDriverBusAsync();
                     if (bus == null)
@@ -237,7 +242,7 @@ namespace EduRideCode.Pages.Driver
                     .OrderBy(rs => rs.StopOrder)
                     .ToListAsync();
 
-                var stopValues = TempData["StopValues"] as Dictionary<int, int> ?? new Dictionary<int, int>();
+                var stopValues = LoadStopValues();
 
                 Stops = new List<StopOccupancy>();
                 int sequence = 1;
@@ -256,6 +261,28 @@ namespace EduRideCode.Pages.Driver
                     sequence++;
                 }
             }
+        }
+
+        private Dictionary<int, int> LoadStopValues()
+        {
+            if (TempData.Peek("StopValuesJson") is string json && !string.IsNullOrEmpty(json))
+            {
+                try
+                {
+                    return System.Text.Json.JsonSerializer.Deserialize<Dictionary<int, int>>(json)
+                        ?? new Dictionary<int, int>();
+                }
+                catch
+                {
+                    return new Dictionary<int, int>();
+                }
+            }
+            return new Dictionary<int, int>();
+        }
+
+        private void SaveStopValues(Dictionary<int, int> stopValues)
+        {
+            TempData["StopValuesJson"] = System.Text.Json.JsonSerializer.Serialize(stopValues);
         }
     }
 

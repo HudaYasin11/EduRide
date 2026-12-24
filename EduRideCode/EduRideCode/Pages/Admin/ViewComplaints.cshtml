@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Admin.ViewComplaintsModel
 @{
     ViewData["Title"] = "View Complaints";
@@ -100,12 +100,17 @@
                             <td>@complaint.CreatedAt.ToString("yyyy-MM-dd")</td>
                             <td class="response-cell">@(string.IsNullOrEmpty(complaint.AdminResponse) ? "No response yet" : complaint.AdminResponse)</td>
                             <td class="action-buttons">
-                                <button type="button" class="btn-view" onclick="viewComplaint(@complaint.ComplaintId, '@complaint.ComplaintType', '@complaint.Description?.Replace("'", "\\'")', '@(complaint.Student?.Name ?? "Unknown")')">View Details</button>
+                                <button type="button" class="btn-view"
+                                        data-id="@complaint.ComplaintId"
+                                        data-type="@complaint.ComplaintType"
+                                        data-description="@(complaint.Description ?? "")"
+                                        data-student="@(complaint.Student?.Name ?? "Unknown")"
+                                        onclick="viewComplaintFromButton(this)">View Details</button>
 
                                 @if (complaint.Status != "Resolved")
                                 {
                                     <button type="button" class="btn-respond" onclick="showResponseModal(@complaint.ComplaintId)">Respond</button>
-                                    <a href="/Admin/ViewComplaints?resolveId=@complaint.ComplaintId&status=@Model.FilterStatus&type=@Model.FilterType" class="btn-resolve" onclick="return confirm('Resolve this complaint?')">Resolve</a>
+                                    <button type="submit" formaction="?handler=Resolve&resolveId=@complaint.ComplaintId&status=@Model.FilterStatus&type=@Model.FilterType" class="btn-resolve" onclick="return confirm('Resolve this complaint?')">Resolve</button>
                                 }
                             </td>
                         </tr>
@@ -477,11 +482,11 @@
         document.getElementById('responseModal').style.display = 'none';
     }
 
-    function viewComplaint(id, type, description, studentName) {
-        document.getElementById('viewComplaintId').innerText = id;
-        document.getElementById('viewComplaintType').innerText = type;
-        document.getElementById('viewDescription').innerText = description;
-        document.getElementById('viewStudentName').innerText = studentName;
+    function viewComplaintFromButton(btn) {
+        document.getElementById('viewComplaintId').innerText = btn.dataset.id;
+        document.getElementById('viewComplaintType').innerText = btn.dataset.type;
+        document.getElementById('viewDescription').innerText = btn.dataset.description;
+        document.getElementById('viewStudentName').innerText = btn.dataset.student;
         document.getElementById('viewModal').style.display = 'flex';
     }
 

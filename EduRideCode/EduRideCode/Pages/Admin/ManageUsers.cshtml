@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Admin.ManageUsersModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
@@ -50,8 +50,14 @@
                                 <td>@user.Role</td>
                                 <td>@user.CreatedAt.ToString("yyyy-MM-dd")</td>
                                 <td class="action-buttons">
-                                    <a href="?approveId=@user.UserId" class="btn-approve">Approve</a>
-                                    <a href="?rejectId=@user.UserId" class="btn-reject">Reject</a>
+                                    <form method="post" asp-page-handler="Approve" style="display:inline;">
+                                        <input type="hidden" name="approveId" value="@user.UserId" />
+                                        <button type="submit" class="btn-approve" style="border:none;cursor:pointer;">Approve</button>
+                                    </form>
+                                    <form method="post" asp-page-handler="Reject" style="display:inline;">
+                                        <input type="hidden" name="rejectId" value="@user.UserId" />
+                                        <button type="submit" class="btn-reject" style="border:none;cursor:pointer;">Reject</button>
+                                    </form>
                                 </td>
                             </tr>
                         }

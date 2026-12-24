@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Admin.ManageRoutesModel
 @{
     ViewData["Title"] = "Manage Routes";
@@ -133,7 +133,10 @@
                             @if (route.Status == "Active")
                             {
                                 <a href="/Admin/ManageRoutes?editId=@route.RouteId" class="btn-edit">Edit</a>
-                                <a href="/Admin/ManageRoutes?deleteId=@route.RouteId" class="btn-delete" onclick="return confirm('Delete this route?')">Delete</a>
+                                <form method="post" asp-page-handler="Delete" style="display:inline;" onsubmit="return confirm('Delete this route?')">
+                                    <input type="hidden" name="deleteId" value="@route.RouteId" />
+                                    <button type="submit" class="btn-delete" style="border:none;cursor:pointer;">Delete</button>
+                                </form>
                             }
                             else
                             {

@@ -1,4 +1,4 @@
-﻿using EduRideCode.BL.Logging;
+using EduRideCode.BL.Logging;
 using EduRideCode.Models;
 using System;
 using System.Collections.Generic;
@@ -384,7 +384,10 @@ namespace EduRideCode.BL
 
             for (int i = 0; i < allStudents.Count; i++)
             {
-                affectedStudentIds.Add(allStudents[i].StudentId);
+                if (allStudents[i].RouteId == routeId)
+                {
+                    affectedStudentIds.Add(allStudents[i].StudentId);
+                }
             }
 
             _logger.Information("Found " + affectedStudentIds.Count + " students affected");
@@ -402,7 +405,7 @@ namespace EduRideCode.BL
 
             for (int i = 0; i < allDrivers.Count; i++)
             {
-                if (allDrivers[i].AssignedBusId == routeId)
+                if (allDrivers[i].AssignedBus != null && allDrivers[i].AssignedBus.RouteId == routeId)
                 {
                     affectedDriverIds.Add(allDrivers[i].DriverId);
                 }

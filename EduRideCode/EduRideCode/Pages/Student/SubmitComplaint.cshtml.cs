@@ -37,50 +37,21 @@ namespace EduRideCode.Pages.Student
             _context = context;
         }
 
-        public async Task OnGetAsync()
+        public async Task<IActionResult> OnGetAsync()
         {
-            Routes = await _context.Routes
-                .Where(r => r.Status == "Active")
-                .ToListAsync();
-
-            Buses = await _context.Buses
-                .Where(b => b.Status == "Active")
-                .ToListAsync();
+            int studentId = HttpContext.Session.GetInt32("StudentId") ?? 0;
+            if (studentId == 0)
+            {
+                return RedirectToPage("/Account/Login");
+            }
 
             IncidentDate = DateTime.Today;
-
-            // Get student ID from session
-            int studentId = HttpContext.Session.GetInt32("StudentId") ?? 0;
-            await LoadRecentComplaints(studentId);
+            await ReloadPageDataAsync(studentId);
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
-            // Validation
-            if (string.IsNullOrEmpty(ComplaintType))
-            {
-                TempData["ErrorMessage"] = "Please select a complaint type";
-                return Page();
-            }
-
-            if (string.IsNullOrEmpty(Description))
-            {
-                TempData["ErrorMessage"] = "Please enter a description";
-                return Page();
-            }
-
-            if (Description.Trim().Length < 10)
-            {
-                TempData["ErrorMessage"] = "Description must be at least 10 characters";
-                return Page();
-            }
-
-            if (IncidentDate > DateTime.Today)
-            {
-                TempData["ErrorMessage"] = "Incident date cannot be in the future";
-                return Page();
-            }
-
             // Get student ID from session
             int studentId = HttpContext.Session.GetInt32("StudentId") ?? 0;
 
@@ -90,10 +61,46 @@ namespace EduRideCode.Pages.Student
                 return RedirectToPage("/Account/Login");
             }
 
+            // Validation
+            if (string.IsNullOrEmpty(ComplaintType))
+            {
+                TempData["ErrorMessage"] = "Please select a complaint type";
+                await ReloadPageDataAsync(studentId);
+                return Page();
+            }
+
+            if (RouteId <= 0 || !await _context.Routes.AnyAsync(r => r.RouteId == RouteId))
+            {
+                TempData["ErrorMessage"] = "Please select a valid route";
+                await ReloadPageDataAsync(studentId);
+                return Page();
+            }
+
+            if (string.IsNullOrEmpty(Description))
+            {
+                TempData["ErrorMessage"] = "Please enter a description";
+                await ReloadPageDataAsync(studentId);
+                return Page();
+            }
+
+            if (Description.Trim().Length < 10)
+            {
+                TempData["ErrorMessage"] = "Description must be at least 10 characters";
+                await ReloadPageDataAsync(studentId);
+                return Page();
+            }
+
+            if (IncidentDate > DateTime.Today)
+            {
+                TempData["ErrorMessage"] = "Incident date cannot be in the future";
+                await ReloadPageDataAsync(studentId);
+                return Page();
+            }
+
             var complaint = new Complaint
             {
                 StudentId = studentId,
-                RouteId = RouteId == 0 ? 0 : RouteId,
+                RouteId = RouteId,
                 ComplaintType = ComplaintType,
                 Description = Description.Trim(),
                 Status = "Pending",
@@ -117,19 +124,29 @@ namespace EduRideCode.Pages.Student
 
             TempData["SuccessMessage"] = $"✅ Complaint submitted successfully! Your complaint ID: {complaint.ComplaintId}";
 
-            // Reload form data
-            Routes = await _context.Routes.Where(r => r.Status == "Active").ToListAsync();
-            Buses = await _context.Buses.Where(b => b.Status == "Active").ToListAsync();
-            await LoadRecentComplaints(studentId);
+            await ReloadPageDataAsync(studentId);
 
             // Clear form
-            ComplaintType = null;
+            ComplaintType = "";
             RouteId = 0;
-            BusNumber = null;
-            Description = null;
+            BusNumber = "";
+            Description = "";
             IncidentDate = DateTime.Today;
 
             return Page();
+        }
+
+        private async Task ReloadPageDataAsync(int studentId)
+        {
+            Routes = await _context.Routes
+                .Where(r => r.Status == "Active")
+                .ToListAsync();
+
+            Buses = await _context.Buses
+                .Where(b => b.Status == "Active")
+                .ToListAsync();
+
+            await LoadRecentComplaints(studentId);
         }
 
         private async Task LoadRecentComplaints(int studentId)

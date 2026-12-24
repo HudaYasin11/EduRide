@@ -1,5 +1,6 @@
-﻿using EduRideCode.BL.Logging;
+using EduRideCode.BL.Logging;
 using EduRideCode.Models;
+using System.Text.RegularExpressions;
 
 namespace EduRideCode.Services
 {
@@ -19,51 +20,76 @@ namespace EduRideCode.Services
 
         public void Information(string message, params object[] args)
         {
-            string formattedMessage = string.Format(message, args);
-            SaveLog("Information", formattedMessage, null);
+            SaveLog("Information", FormatMessage(message, args), null);
         }
 
         public void Warning(string message, params object[] args)
         {
-            string formattedMessage = string.Format(message, args);
-            SaveLog("Warning", formattedMessage, null);
+            SaveLog("Warning", FormatMessage(message, args), null);
         }
 
         public void Error(string message, params object[] args)
         {
-            string formattedMessage = string.Format(message, args);
-            SaveLog("Error", formattedMessage, null);
+            SaveLog("Error", FormatMessage(message, args), null);
         }
 
         public void Error(Exception ex, string message, params object[] args)
         {
-            string formattedMessage = string.Format(message, args);
-            string exceptionDetails = ex.ToString();
-            SaveLog("Error", formattedMessage, exceptionDetails);
+            SaveLog("Error", FormatMessage(message, args), ex?.ToString());
         }
 
         public void Debug(string message, params object[] args)
         {
-            string formattedMessage = string.Format(message, args);
-            SaveLog("Debug", formattedMessage, null);
+            SaveLog("Debug", FormatMessage(message, args), null);
         }
 
-        private void SaveLog(string level, string message, string exception)
+        /// <summary>
+        /// Safely formats both composite ({0}) and structured ({Named}) message templates.
+        /// </summary>
+        private static string FormatMessage(string message, object[]? args)
+        {
+            if (string.IsNullOrEmpty(message) || args == null || args.Length == 0)
+            {
+                return message ?? "";
+            }
+
+            try
+            {
+                return string.Format(message, args);
+            }
+            catch (FormatException)
+            {
+                int index = 0;
+                return Regex.Replace(message, @"\{[^}]+\}", match =>
+                {
+                    if (index < args.Length)
+                    {
+                        return args[index++]?.ToString() ?? "";
+                    }
+                    return match.Value;
+                });
+            }
+        }
+
+        private void SaveLog(string level, string message, string? exception)
         {
             try
             {
-                LogEntry log = new LogEntry();
-                log.Level = level;
-                log.Service = _serviceName;
-                log.Message = message;
-                log.Exception = exception ?? "";
+                LogEntry log = new LogEntry
+                {
+                    Level = level,
+                    Service = _serviceName,
+                    Message = message,
+                    Exception = exception ?? ""
+                };
 
                 _context.Logs.Add(log);
                 _context.SaveChanges();
             }
-            catch
+            catch (Exception ex)
             {
-                // If database logging fails, don't crash the app
+                // If database logging fails, write to stderr rather than crashing the app
+                Console.Error.WriteLine($"[DatabaseLogger] Failed to persist {level} log ('{message}'): {ex.Message}");
             }
         }
     }

@@ -39,6 +39,11 @@ namespace EduRideCode.Pages.Student
 
         public async Task<IActionResult> OnPostAsync()
         {
+            LocationList = await _context.BusStops
+                .Select(s => s.StopName)
+                .Distinct()
+                .ToListAsync();
+
             if (string.IsNullOrEmpty(CurrentLocation) || string.IsNullOrEmpty(Destination))
             {
                 TempData["ErrorMessage"] = "Please select both current location and destination";
@@ -51,11 +56,6 @@ namespace EduRideCode.Pages.Student
                 return Page();
             }
 
-            LocationList = await _context.BusStops
-                .Select(s => s.StopName)
-                .Distinct()
-                .ToListAsync();
-
             var allRoutes = await _context.Routes
                 .Include(r => r.Stops)
                 .ThenInclude(rs => rs.Stop)
@@ -66,31 +66,33 @@ namespace EduRideCode.Pages.Student
 
             foreach (var route in allRoutes)
             {
-                var stopNames = route.Stops?
+                var orderedStops = route.Stops?
+                    .Where(s => s.Stop != null && !string.IsNullOrEmpty(s.Stop.StopName))
                     .OrderBy(s => s.StopOrder)
-                    .Select(s => s.Stop?.StopName ?? "")
-                    .Where(s => !string.IsNullOrEmpty(s))
-                    .ToList() ?? new List<string>();
+                    .ToList() ?? new List<RouteStop>();
+
+                var stopNames = orderedStops
+                    .Select(s => s.Stop.StopName)
+                    .ToList();
 
                 if (stopNames.Contains(CurrentLocation) && stopNames.Contains(Destination))
                 {
                     int fromIndex = stopNames.IndexOf(CurrentLocation);
                     int toIndex = stopNames.IndexOf(Destination);
-                    int stopsCount = System.Math.Abs(toIndex - fromIndex);
+                    int minIndex = System.Math.Min(fromIndex, toIndex);
+                    int maxIndex = System.Math.Max(fromIndex, toIndex);
+                    int stopsCount = maxIndex - minIndex;
 
-                    var allStopNames = route.Stops?
-                        .OrderBy(s => s.StopOrder)
-                        .Select(s => s.Stop?.StopName ?? "")
-                        .Where(s => !string.IsNullOrEmpty(s))
-                        .ToList() ?? new List<string>();
+                    string routePath = string.Join(" → ", stopNames);
 
-                    string routePath = string.Join(" → ", allStopNames);
+                    // Sum segment distances strictly between the selected stops using ordered list indices
+                    double totalDistance = orderedStops
+                        .Skip(minIndex + 1)
+                        .Take(stopsCount)
+                        .Sum(s => s.DistanceFromPrevious);
 
-                    double totalDistance = route.Stops?
-                        .Where(s => s.StopOrder >= System.Math.Min(fromIndex, toIndex) && s.StopOrder <= System.Math.Max(fromIndex, toIndex))
-                        .Sum(s => s.DistanceFromPrevious) ?? 5.0;
-
-                    int etaMinutes = totalDistance > 0 ? (int)(totalDistance / 30 * 60) : 5;
+                    int etaMinutes = totalDistance > 0 ? (int)System.Math.Round(totalDistance / 30.0 * 60.0) : 5;
+                    if (etaMinutes < 1) etaMinutes = 5;
 
                     SearchResults.Add(new RouteResult
                     {

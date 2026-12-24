@@ -26,21 +26,14 @@ namespace EduRideCode.Pages.Admin
 
         public List<Bus> Buses { get; set; } = new List<Bus>();
 
-        public async Task OnGetAsync(int? editId, int? deleteId)
+        public async Task<IActionResult> OnGetAsync(int? editId)
         {
-            await LoadBusesAsync();
-
-            if (deleteId.HasValue)
+            if (HttpContext.Session.GetInt32("AdminId") == null)
             {
-                var bus = await _context.Buses.FindAsync(deleteId.Value);
-                if (bus != null)
-                {
-                    _context.Buses.Remove(bus);
-                    await _context.SaveChangesAsync();
-                    _logger.Information($"Bus {bus.BusNumber} deleted");
-                    await LoadBusesAsync();
-                }
+                return RedirectToPage("/Account/Login");
             }
+
+            await LoadBusesAsync();
 
             if (editId.HasValue)
             {
@@ -54,10 +47,44 @@ namespace EduRideCode.Pages.Admin
                     TotalRouteTime = bus.TotalRouteTime;
                 }
             }
+
+            return Page();
+        }
+
+        public async Task<IActionResult> OnPostDeleteAsync(int deleteId)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            try
+            {
+                var bus = await _context.Buses.FindAsync(deleteId);
+                if (bus != null)
+                {
+                    _context.Buses.Remove(bus);
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Bus {bus.BusNumber} deleted");
+                }
+                return RedirectToPage();
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.Error(ex, "Database error while deleting bus");
+                ErrorMessage = $"Cannot delete bus because it is referenced by other records: {ex.InnerException?.Message ?? ex.Message}";
+                await LoadBusesAsync();
+                return Page();
+            }
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 // Safely parse form values
@@ -68,15 +95,22 @@ namespace EduRideCode.Pages.Admin
                 string totalRouteTimeValue = Request.Form["TotalRouteTime"].ToString();
 
                 IsEdit = isEditValue == "True";
-                EditId = string.IsNullOrEmpty(editIdValue) ? 0 : int.Parse(editIdValue);
-                BusNumber = busNumberValue ?? "";
-                Capacity = string.IsNullOrEmpty(capacityValue) ? 65 : int.Parse(capacityValue);
-                TotalRouteTime = string.IsNullOrEmpty(totalRouteTimeValue) ? 0 : int.Parse(totalRouteTimeValue);
+                EditId = int.TryParse(editIdValue, out int parsedEditId) ? parsedEditId : 0;
+                BusNumber = busNumberValue?.Trim() ?? "";
+                Capacity = int.TryParse(capacityValue, out int parsedCap) ? parsedCap : 65;
+                TotalRouteTime = int.TryParse(totalRouteTimeValue, out int parsedTime) ? parsedTime : 0;
 
                 // Validation
                 if (string.IsNullOrWhiteSpace(BusNumber))
                 {
                     ErrorMessage = "Bus number is required";
+                    await LoadBusesAsync();
+                    return Page();
+                }
+
+                if (Capacity <= 0 || Capacity > 100)
+                {
+                    ErrorMessage = "Capacity must be between 1 and 100";
                     await LoadBusesAsync();
                     return Page();
                 }
@@ -111,12 +145,13 @@ namespace EduRideCode.Pages.Admin
                         return Page();
                     }
 
-                    // Get a default route ID
-                    int defaultRouteId = 1;
+                    // Pick an existing route (avoid hardcoded ID = 1)
                     var defaultRoute = await _context.Routes.FirstOrDefaultAsync();
-                    if (defaultRoute != null)
+                    if (defaultRoute == null)
                     {
-                        defaultRouteId = defaultRoute.RouteId;
+                        ErrorMessage = "Please create at least one route before adding a bus.";
+                        await LoadBusesAsync();
+                        return Page();
                     }
 
                     var newBus = new Bus
@@ -127,7 +162,7 @@ namespace EduRideCode.Pages.Admin
                         Status = "Active",
                         TotalRouteTime = TotalRouteTime,
                         CreatedAt = DateTime.Now,
-                        RouteId = defaultRouteId
+                        RouteId = defaultRoute.RouteId
                     };
                     _context.Buses.Add(newBus);
                     await _context.SaveChangesAsync();

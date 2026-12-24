@@ -1,4 +1,5 @@
 using EduRideCode.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
@@ -22,29 +23,44 @@ namespace EduRideCode.Pages.Account
             string registrationNumber, string phoneNumber, string licenseNumber, int age)
         {
             // Validation
-            if (string.IsNullOrEmpty(fullName) || string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
+            if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
             {
                 ErrorMessage = "Please fill all required fields";
                 return Page();
             }
 
+            if (password.Length < 6)
+            {
+                ErrorMessage = "Password must be at least 6 characters long";
+                return Page();
+            }
+
+            if (role != "Student" && role != "Driver" && role != "Admin")
+            {
+                ErrorMessage = "Please select a valid role";
+                return Page();
+            }
+
+            string normalizedEmail = email.Trim();
+
             // Check if email already exists
-            var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
+            var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
             if (existingUser != null)
             {
                 ErrorMessage = "Email already registered. Please login.";
                 return Page();
             }
 
-            // Create User
+            // Create User with hashed password
+            var hasher = new PasswordHasher<User>();
             var user = new EduRideCode.Models.User
             {
-                Email = email,
-                Password = password,
+                Email = normalizedEmail,
                 Role = role,
                 Status = "Pending",  // Admin needs to approve
                 CreatedAt = DateTime.Now
             };
+            user.Password = hasher.HashPassword(user, password);
 
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
@@ -55,11 +71,11 @@ namespace EduRideCode.Pages.Account
                 var student = new EduRideCode.Models.Student
                 {
                     UserId = user.UserId,
-                    Name = fullName,
-                    RegistrationNumber = registrationNumber ?? "",
-                    PhoneNumber = phoneNumber ?? "",
+                    Name = fullName.Trim(),
+                    RegistrationNumber = registrationNumber?.Trim() ?? "",
+                    PhoneNumber = phoneNumber?.Trim() ?? "",
                     Address = "",
-                    RouteId = null,  // ✅ Changed to null (no route assigned yet)
+                    RouteId = null,
                     CreatedAt = DateTime.Now
                 };
                 _context.Students.Add(student);
@@ -69,14 +85,14 @@ namespace EduRideCode.Pages.Account
                 var driver = new EduRideCode.Models.Driver
                 {
                     UserId = user.UserId,
-                    Name = fullName,
-                    PhoneNumber = phoneNumber ?? "",
+                    Name = fullName.Trim(),
+                    PhoneNumber = phoneNumber?.Trim() ?? "",
                     Address = "",
                     Age = age > 0 ? age : 30,
-                    LicenseNumber = licenseNumber ?? "",
+                    LicenseNumber = licenseNumber?.Trim() ?? "",
                     Salary = 50000,
                     CreatedAt = DateTime.Now,
-                    AssignedBusId = null,  // ✅ Changed from 1 to null
+                    AssignedBusId = null,
                     Status = "Active"
                 };
                 _context.Drivers.Add(driver);
@@ -86,15 +102,15 @@ namespace EduRideCode.Pages.Account
                 var admin = new EduRideCode.Models.Admin
                 {
                     UserId = user.UserId,
-                    Name = fullName,
-                    Designation = "Administrator",
+                    Name = fullName.Trim(),
+                    Designation = "Sub-Administrator",
                     CreatedAt = DateTime.Now
                 };
                 _context.Admins.Add(admin);
             }
 
             await _context.SaveChangesAsync();
-            SuccessMessage = "Account created successfully! Please login.";
+            SuccessMessage = "Account created successfully! Please wait for admin approval before logging in.";
 
             return Page();
         }

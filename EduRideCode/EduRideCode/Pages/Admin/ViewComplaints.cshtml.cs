@@ -29,27 +29,17 @@ namespace EduRideCode.Pages.Admin
         public string SelectedComplaintType { get; set; } = "";
         public string SelectedStudentName { get; set; } = "";
 
-        public async Task OnGetAsync(string status, string type, int? resolveId, int? viewId)
+        public async Task<IActionResult> OnGetAsync(string status, string type, int? viewId)
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             FilterStatus = status ?? "";
             FilterType = type ?? "";
 
             await LoadComplaintsAsync();
-
-            // Handle Resolve
-            if (resolveId.HasValue)
-            {
-                var complaint = await _context.Complaints.FindAsync(resolveId.Value);
-                if (complaint != null && complaint.Status != "Resolved")
-                {
-                    complaint.Status = "Resolved";
-                    complaint.ResolvedAt = DateTime.Now;
-                    await _context.SaveChangesAsync();
-                    _logger.Information($"Complaint #{complaint.ComplaintId} resolved");
-                    SuccessMessage = "Complaint marked as resolved successfully";
-                    await LoadComplaintsAsync();
-                }
-            }
 
             // Handle View Details
             if (viewId.HasValue)
@@ -66,10 +56,36 @@ namespace EduRideCode.Pages.Admin
                     SelectedStudentName = complaint.Student?.Name ?? "Unknown Student";
                 }
             }
+
+            return Page();
         }
 
-        public async Task<IActionResult> OnPostRespondAsync(int complaintId, string response)
+        public async Task<IActionResult> OnPostResolveAsync(int resolveId, string? status, string? type)
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            var complaint = await _context.Complaints.FindAsync(resolveId);
+            if (complaint != null && complaint.Status != "Resolved")
+            {
+                complaint.Status = "Resolved";
+                complaint.ResolvedAt = DateTime.Now;
+                await _context.SaveChangesAsync();
+                _logger.Information($"Complaint #{complaint.ComplaintId} resolved");
+            }
+
+            return RedirectToPage(new { status, type });
+        }
+
+        public async Task<IActionResult> OnPostRespondAsync(int complaintId, string response, string? status, string? type)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 var complaint = await _context.Complaints.FindAsync(complaintId);
@@ -95,12 +111,16 @@ namespace EduRideCode.Pages.Admin
                 ErrorMessage = $"Error: {ex.Message}";
             }
 
-            await LoadComplaintsAsync();
-            return RedirectToPage(new { status = FilterStatus, type = FilterType });
+            return RedirectToPage(new { status, type });
         }
 
-        public async Task<IActionResult> OnPostBulkResolveAsync(List<int> complaintIds)
+        public async Task<IActionResult> OnPostBulkResolveAsync(List<int> complaintIds, string? status, string? type)
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 int resolvedCount = 0;
@@ -124,8 +144,7 @@ namespace EduRideCode.Pages.Admin
                 ErrorMessage = $"Error: {ex.Message}";
             }
 
-            await LoadComplaintsAsync();
-            return RedirectToPage(new { status = FilterStatus, type = FilterType });
+            return RedirectToPage(new { status, type });
         }
 
         private async Task LoadComplaintsAsync()

@@ -7,15 +7,12 @@ namespace EduRideCode.Pages.Admin
 {
     public class ManageUsersModel : PageModel
     {
+        private const string MainAdminEmail = "admin@eduride.com";
         private readonly EduRideDbContext _context;
-        private readonly int _adminId;
-        private readonly string _adminEmail;
 
-        public ManageUsersModel(EduRideDbContext context, IHttpContextAccessor httpContextAccessor)
+        public ManageUsersModel(EduRideDbContext context)
         {
             _context = context;
-            _adminId = httpContextAccessor.HttpContext.Session.GetInt32("AdminId") ?? 0;
-            _adminEmail = httpContextAccessor.HttpContext.Session.GetString("UserEmail") ?? "";
         }
 
         public List<User> PendingUsers { get; set; } = new List<User>();
@@ -23,24 +20,62 @@ namespace EduRideCode.Pages.Admin
         public string SuccessMessage { get; set; } = "";
         public string ErrorMessage { get; set; } = "";
 
-        public async Task<IActionResult> OnGetAsync(int? approveId, int? rejectId)
+        private bool IsMainAdmin()
         {
-            if (_adminEmail != "admin@eduride.com")
+            var role = HttpContext.Session.GetString("UserRole");
+            var email = HttpContext.Session.GetString("UserEmail");
+            return role == "Admin" && string.Equals(email, MainAdminEmail, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public async Task<IActionResult> OnGetAsync()
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            if (!IsMainAdmin())
             {
                 ErrorMessage = "You do not have permission to access this page. Only the Main Administrator can manage user approvals.";
                 return Page();
             }
 
-            if (approveId.HasValue)
+            await LoadUsers();
+            return Page();
+        }
+
+        public async Task<IActionResult> OnPostApproveAsync(int approveId)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
             {
-                await ApproveUser(approveId.Value);
+                return RedirectToPage("/Account/Login");
             }
 
-            if (rejectId.HasValue)
+            if (!IsMainAdmin())
             {
-                await RejectUser(rejectId.Value);
+                ErrorMessage = "You do not have permission to perform this action.";
+                return Page();
             }
 
+            await ApproveUser(approveId);
+            await LoadUsers();
+            return Page();
+        }
+
+        public async Task<IActionResult> OnPostRejectAsync(int rejectId)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            if (!IsMainAdmin())
+            {
+                ErrorMessage = "You do not have permission to perform this action.";
+                return Page();
+            }
+
+            await RejectUser(rejectId);
             await LoadUsers();
             return Page();
         }
@@ -48,58 +83,56 @@ namespace EduRideCode.Pages.Admin
         private async Task ApproveUser(int userId)
         {
             var user = await _context.Users.FindAsync(userId);
-            if (user != null)
+            if (user == null) return;
+
+            int? adminId = HttpContext.Session.GetInt32("AdminId");
+            user.Status = "Approved";
+            user.ApprovedAt = DateTime.Now;
+            user.ApprovedByAdminId = adminId;
+
+            // Only create a profile row if SignUp did not already create one
+            if (user.Role == "Student" && !await _context.Students.AnyAsync(s => s.UserId == user.UserId))
             {
-                user.Status = "Approved";
-                user.ApprovedAt = DateTime.Now;
-
-                // Create profile based on role
-                if (user.Role == "Student")
+                _context.Students.Add(new EduRideCode.Models.Student
                 {
-                    var student = new EduRideCode.Models.Student
-                    {
-                        UserId = user.UserId,
-                        Name = "Pending Name",
-                        RegistrationNumber = "PENDING",
-                        PhoneNumber = "",
-                        Address = "",
-                        RouteId = null,
-                        CreatedAt = DateTime.Now
-                    };
-                    _context.Students.Add(student);
-                }
-                else if (user.Role == "Driver")
-                {
-                    var driver = new EduRideCode.Models.Driver
-                    {
-                        UserId = user.UserId,
-                        Name = "Pending Name",
-                        PhoneNumber = "",
-                        Address = "",
-                        Age = 0,
-                        LicenseNumber = "PENDING",
-                        Salary = 0,
-                        CreatedAt = DateTime.Now,
-                        AssignedBusId = null,
-                        Status = "Active"
-                    };
-                    _context.Drivers.Add(driver);
-                }
-                else if (user.Role == "Admin")
-                {
-                    var admin = new EduRideCode.Models.Admin
-                    {
-                        UserId = user.UserId,
-                        Name = "Pending Admin",
-                        Designation = "Sub-Administrator",
-                        CreatedAt = DateTime.Now
-                    };
-                    _context.Admins.Add(admin);
-                }
-
-                await _context.SaveChangesAsync();
-                SuccessMessage = $"User {user.Email} has been approved.";
+                    UserId = user.UserId,
+                    Name = "Pending Name",
+                    RegistrationNumber = "PENDING",
+                    PhoneNumber = "",
+                    Address = "",
+                    RouteId = null,
+                    CreatedAt = DateTime.Now
+                });
             }
+            else if (user.Role == "Driver" && !await _context.Drivers.AnyAsync(d => d.UserId == user.UserId))
+            {
+                _context.Drivers.Add(new EduRideCode.Models.Driver
+                {
+                    UserId = user.UserId,
+                    Name = "Pending Name",
+                    PhoneNumber = "",
+                    Address = "",
+                    Age = 30,
+                    LicenseNumber = "PENDING",
+                    Salary = 0,
+                    CreatedAt = DateTime.Now,
+                    AssignedBusId = null,
+                    Status = "Active"
+                });
+            }
+            else if (user.Role == "Admin" && !await _context.Admins.AnyAsync(a => a.UserId == user.UserId))
+            {
+                _context.Admins.Add(new EduRideCode.Models.Admin
+                {
+                    UserId = user.UserId,
+                    Name = "Pending Admin",
+                    Designation = "Sub-Administrator",
+                    CreatedAt = DateTime.Now
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            SuccessMessage = $"User {user.Email} has been approved.";
         }
 
         private async Task RejectUser(int userId)
@@ -115,9 +148,9 @@ namespace EduRideCode.Pages.Admin
 
         private async Task LoadUsers()
         {
-            // Show ALL pending users EXCEPT the core admin (admin@eduride.com)
+            // Show ALL pending users EXCEPT the core admin
             PendingUsers = await _context.Users
-                .Where(u => u.Status == "Pending" && u.Email != "admin@eduride.com")
+                .Where(u => u.Status == "Pending" && u.Email != MainAdminEmail)
                 .OrderBy(u => u.CreatedAt)
                 .ToListAsync();
 

@@ -22,11 +22,18 @@ namespace EduRideCode.Pages.Student
             _context = context;
         }
 
-        public async Task OnGetAsync()
+        public async Task<IActionResult> OnGetAsync()
         {
-            // Get ALL student challans without Include to avoid null BusId issues
+            int? studentId = HttpContext.Session.GetInt32("StudentId");
+            if (studentId == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            // Get ONLY the logged-in student's challans
             var allChallans = await _context.Challans
-                .Where(c => c.OffenderType == "Student")
+                .Include(c => c.Bus)
+                .Where(c => c.OffenderType == "Student" && c.OffenderId == studentId.Value)
                 .OrderByDescending(c => c.IssueDate)
                 .ToListAsync();
 
@@ -40,7 +47,7 @@ namespace EduRideCode.Pages.Student
                     IssueDate = c.IssueDate.ToString("dd-MMM-yyyy"),
                     DueDate = c.DueDate.ToString("dd-MMM-yyyy"),
                     Status = c.Status,
-                    BusNumber = "N/A"
+                    BusNumber = c.Bus?.BusNumber ?? "N/A"
                 }).ToList();
 
             PaidChallans = allChallans
@@ -53,17 +60,27 @@ namespace EduRideCode.Pages.Student
                     IssueDate = c.IssueDate.ToString("dd-MMM-yyyy"),
                     PaidDate = c.PaidDate?.ToString("dd-MMM-yyyy") ?? "N/A",
                     Status = c.Status,
-                    BusNumber = "N/A"
+                    BusNumber = c.Bus?.BusNumber ?? "N/A"
                 }).ToList();
 
             TotalPendingAmount = PendingChallans.Sum(c => c.Amount);
             TotalPaidAmount = PaidChallans.Sum(c => c.Amount);
+            return Page();
         }
 
         public async Task<IActionResult> OnPostPayAsync(int challanId)
         {
+            int? studentId = HttpContext.Session.GetInt32("StudentId");
+            if (studentId == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             var challan = await _context.Challans.FindAsync(challanId);
-            if (challan != null && challan.Status == "Unpaid")
+            if (challan != null
+                && challan.OffenderType == "Student"
+                && challan.OffenderId == studentId.Value
+                && challan.Status == "Unpaid")
             {
                 challan.Status = "Paid";
                 challan.PaidDate = System.DateTime.Now;

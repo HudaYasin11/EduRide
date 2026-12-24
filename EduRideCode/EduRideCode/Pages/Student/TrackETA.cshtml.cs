@@ -35,13 +35,18 @@ namespace EduRideCode.Pages.Student
             _context = context;
         }
 
-        public async Task OnGetAsync()
+        public async Task OnGetAsync(string? route)
         {
             Routes = await _context.Routes
                 .Where(r => r.Status == "Active")
                 .ToListAsync();
 
-            if (Routes.Any())
+            if (!string.IsNullOrEmpty(route) && Routes.Any(r => r.RouteName == route))
+            {
+                SelectedRoute = route;
+                await LoadBusLocation();
+            }
+            else if (Routes.Any())
             {
                 SelectedRoute = Routes.First().RouteName;
                 await LoadBusLocation();
@@ -81,8 +86,7 @@ namespace EduRideCode.Pages.Student
 
                 if (activeTrip != null && !string.IsNullOrEmpty(activeTrip.CurrentStop))
                 {
-                    var currentStopObj = stops.FirstOrDefault(s => s.Stop != null && s.Stop.StopName == activeTrip.CurrentStop);
-                    currentStopIndex = currentStopObj != null ? currentStopObj.StopOrder - 1 : -1;
+                    currentStopIndex = stops.FindIndex(s => s.Stop != null && s.Stop.StopName == activeTrip.CurrentStop);
                 }
 
                 // Calculate progress
@@ -90,12 +94,12 @@ namespace EduRideCode.Pages.Student
                     ? (double)(currentStopIndex + 1) / stops.Count * 100
                     : 0;
 
-                // Calculate ETA based on remaining distance
-                double remainingDistance = stops
-                    .Where(s => s.StopOrder > currentStopIndex + 1)
-                    .Sum(s => s.DistanceFromPrevious);
+                // Calculate ETA based on remaining segment distances
+                double remainingDistance = currentStopIndex >= 0
+                    ? stops.Skip(currentStopIndex + 1).Sum(s => s.DistanceFromPrevious)
+                    : stops.Sum(s => s.DistanceFromPrevious);
 
-                int etaMinutes = remainingDistance > 0 ? (int)(remainingDistance / 30 * 60) : 2;
+                int etaMinutes = remainingDistance > 0 ? (int)Math.Round(remainingDistance / 30.0 * 60.0) : 2;
                 if (etaMinutes < 1) etaMinutes = 2;
 
                 BusLocation = new BusLocationData
@@ -127,12 +131,11 @@ namespace EduRideCode.Pages.Student
                         Status = status
                     });
 
-                    // Generate coordinates for map (simulated - in real app use actual lat/lng from BusStop)
+                    // Use real coordinates from BusStop when present, falling back to simulated coordinates
                     if (stop.Stop != null)
                     {
-                        // Simulate coordinates based on stop order
-                        double lat = 31.5204 + (i * 0.003);
-                        double lng = 74.3587 + (i * 0.002);
+                        double lat = stop.Stop.Latitude != 0 ? stop.Stop.Latitude : 31.5204 + (i * 0.003);
+                        double lng = stop.Stop.Longitude != 0 ? stop.Stop.Longitude : 74.3587 + (i * 0.002);
 
                         routePointsList.Add($"[{lat},{lng}]");
                         stopsList.Add(new { name = stop.Stop.StopName, lat = lat, lng = lng });
@@ -143,16 +146,25 @@ namespace EduRideCode.Pages.Student
                 RoutePointsJson = $"[{string.Join(",", routePointsList)}]";
                 StopsJson = JsonSerializer.Serialize(stopsList);
 
-                // Set bus location (simulated - use actual trip location if available)
-                BusLatitude = 31.5204 + (currentStopIndex + 1) * 0.003;
-                BusLongitude = 74.3587 + (currentStopIndex + 1) * 0.002;
+                // Use real active trip coordinates when present
+                if (activeTrip != null && activeTrip.CurrentLatitude != 0 && activeTrip.CurrentLongitude != 0)
+                {
+                    BusLatitude = activeTrip.CurrentLatitude;
+                    BusLongitude = activeTrip.CurrentLongitude;
+                }
+                else
+                {
+                    BusLatitude = 31.5204 + (currentStopIndex + 1) * 0.003;
+                    BusLongitude = 74.3587 + (currentStopIndex + 1) * 0.002;
+                }
 
-                // Set student stop location (first stop or student's assigned stop)
+                // Set student stop location (first stop on route)
                 if (stops.Any() && stops.First().Stop != null)
                 {
-                    StudentStopLatitude = 31.5210;
-                    StudentStopLongitude = 74.3590;
-                    StudentStopName = stops.First().Stop.StopName ?? "Your Stop";
+                    var firstStop = stops.First().Stop;
+                    StudentStopLatitude = firstStop.Latitude != 0 ? firstStop.Latitude : 31.5210;
+                    StudentStopLongitude = firstStop.Longitude != 0 ? firstStop.Longitude : 74.3590;
+                    StudentStopName = firstStop.StopName ?? "Your Stop";
                 }
             }
             else

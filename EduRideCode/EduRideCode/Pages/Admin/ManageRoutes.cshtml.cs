@@ -33,22 +33,14 @@ namespace EduRideCode.Pages.Admin
         public string ErrorMessage { get; set; } = "";
         public string SuccessMessage { get; set; } = "";
 
-        public async Task OnGetAsync(int? editId, int? deleteId)
+        public async Task<IActionResult> OnGetAsync(int? editId)
         {
-            await LoadDataAsync();
-
-            if (deleteId.HasValue)
+            if (HttpContext.Session.GetInt32("AdminId") == null)
             {
-                var route = await _context.Routes.FindAsync(deleteId.Value);
-                if (route != null)
-                {
-                    _context.Routes.Remove(route);
-                    await _context.SaveChangesAsync();
-                    _logger.Information($"Route {route.RouteNumber} deleted");
-                    SuccessMessage = $"Route {route.RouteNumber} deleted successfully";
-                    await LoadDataAsync();
-                }
+                return RedirectToPage("/Account/Login");
             }
+
+            await LoadDataAsync();
 
             if (editId.HasValue)
             {
@@ -64,10 +56,45 @@ namespace EduRideCode.Pages.Admin
                     NumberOfStops = route.NumberOfStops;
                 }
             }
+
+            return Page();
+        }
+
+        public async Task<IActionResult> OnPostDeleteAsync(int deleteId)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            try
+            {
+                var route = await _context.Routes.FindAsync(deleteId);
+                if (route != null)
+                {
+                    _context.Routes.Remove(route);
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Route {route.RouteNumber} deleted");
+                    SuccessMessage = $"Route {route.RouteNumber} deleted successfully";
+                }
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.Error(ex, "Database error while deleting route");
+                ErrorMessage = $"Cannot delete route because it is referenced by other records: {ex.InnerException?.Message ?? ex.Message}";
+            }
+
+            await LoadDataAsync();
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 string isEditValue = Request.Form["IsEdit"].FirstOrDefault() ?? "False";
@@ -190,6 +217,12 @@ namespace EduRideCode.Pages.Admin
 
         public async Task<IActionResult> OnPostMergeAsync()
         {
+            int? adminId = HttpContext.Session.GetInt32("AdminId");
+            if (adminId == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 string route1IdValue = Request.Form["Route1Id"].FirstOrDefault() ?? "0";
@@ -212,8 +245,12 @@ namespace EduRideCode.Pages.Admin
                     return Page();
                 }
 
-                var route1 = await _context.Routes.FindAsync(route1Id);
-                var route2 = await _context.Routes.FindAsync(route2Id);
+                var route1 = await _context.Routes
+                    .Include(r => r.Stops)
+                    .FirstOrDefaultAsync(r => r.RouteId == route1Id);
+                var route2 = await _context.Routes
+                    .Include(r => r.Stops)
+                    .FirstOrDefaultAsync(r => r.RouteId == route2Id);
 
                 if (route1 == null || route2 == null)
                 {
@@ -229,12 +266,41 @@ namespace EduRideCode.Pages.Admin
                     return Page();
                 }
 
-                var mergedRoute = _routeFinder.MergeRoutes(route1, route2, 1);
-                _context.Routes.Add(mergedRoute);
+                var mergedRoute = _routeFinder.MergeRoutes(route1, route2, adminId.Value);
+                if (mergedRoute == null)
+                {
+                    ErrorMessage = "Unable to merge the selected routes.";
+                    await LoadDataAsync();
+                    return Page();
+                }
 
+                // Clear detached RouteStop references before inserting merged route to avoid duplicate key tracking
+                var originalStops = mergedRoute.Stops?.ToList() ?? new List<RouteStop>();
+                mergedRoute.Stops = new List<RouteStop>();
+                mergedRoute.NumberOfStops = originalStops.Count;
+                mergedRoute.TotalTime = route1.TotalTime + route2.TotalTime;
+
+                _context.Routes.Add(mergedRoute);
                 route1.Status = "Merged";
                 route2.Status = "Merged";
+                await _context.SaveChangesAsync();
 
+                // Recreate RouteStop rows pointing to the new merged route
+                int order = 1;
+                foreach (var stop in originalStops)
+                {
+                    _context.RouteStops.Add(new RouteStop
+                    {
+                        RouteId = mergedRoute.RouteId,
+                        StopId = stop.StopId,
+                        StopOrder = order++,
+                        DistanceFromPrevious = stop.DistanceFromPrevious,
+                        EstimatedTimeMinutes = stop.EstimatedTimeMinutes
+                    });
+                }
+
+                var mergeHistory = _routeFinder.CreateMergeHistory(route1.RouteId, route2.RouteId, mergedRoute.RouteId, adminId.Value);
+                _context.RouteMergeHistories.Add(mergeHistory);
                 await _context.SaveChangesAsync();
 
                 _logger.Information($"Routes {route1.RouteNumber} and {route2.RouteNumber} merged into {mergedRoute.RouteNumber}");

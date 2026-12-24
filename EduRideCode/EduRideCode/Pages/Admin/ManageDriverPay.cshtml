@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Admin.ManagePayModel
 @{
     ViewData["Title"] = "Driver Payroll";
@@ -161,14 +161,22 @@
                         <td class="@(salary.Status == "Paid" ? "status-paid" : "status-pending")">
                             @salary.Status
                         </td>
-                        <td>@salary.PaymentDate.ToString("yyyy-MM-dd")</td>
+                        <td>@(salary.Status == "Paid" ? salary.PaymentDate.ToString("yyyy-MM-dd") : "-")</td>
                         <td class="action-buttons">
                             @if (salary.Status != "Paid")
                             {
-                                <a href="/Admin/ManageDriverPay?markPaid=@salary.SalaryId" class="btn-paid" onclick="return confirm('Mark this salary as paid?')">Mark Paid</a>
+                                <form method="post" asp-page-handler="MarkPaid" style="display:inline;" onsubmit="return confirm('Mark this salary as paid?')">
+                                    <input type="hidden" name="markPaidId" value="@salary.SalaryId" />
+                                    <input type="hidden" name="month" value="@Model.SelectedMonth" />
+                                    <button type="submit" class="btn-paid" style="border:none;cursor:pointer;">Mark Paid</button>
+                                </form>
                             }
-                            <a href="/Admin/ManageDriverPay?editId=@salary.SalaryId" class="btn-edit">Edit</a>
-                            <a href="/Admin/ManageDriverPay?deleteId=@salary.SalaryId" class="btn-delete" onclick="return confirm('Delete this record?')">Delete</a>
+                            <a href="/Admin/ManageDriverPay?month=@Model.SelectedMonth&editId=@salary.SalaryId" class="btn-edit">Edit</a>
+                            <form method="post" asp-page-handler="Delete" style="display:inline;" onsubmit="return confirm('Delete this record?')">
+                                <input type="hidden" name="deleteId" value="@salary.SalaryId" />
+                                <input type="hidden" name="month" value="@Model.SelectedMonth" />
+                                <button type="submit" class="btn-delete" style="border:none;cursor:pointer;">Delete</button>
+                            </form>
                         </td>
                     </tr>
                 }

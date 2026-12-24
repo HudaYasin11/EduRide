@@ -33,22 +33,14 @@ namespace EduRideCode.Pages.Admin
         public string ErrorMessage { get; set; } = "";
         public string SuccessMessage { get; set; } = "";
 
-        public async Task OnGetAsync(int? editId, int? deleteId)
+        public async Task<IActionResult> OnGetAsync(int? editId)
         {
-            await LoadDataAsync();
-
-            if (deleteId.HasValue)
+            if (HttpContext.Session.GetInt32("AdminId") == null)
             {
-                var driver = await _context.Drivers.FindAsync(deleteId.Value);
-                if (driver != null)
-                {
-                    _context.Drivers.Remove(driver);
-                    await _context.SaveChangesAsync();
-                    _logger.Information($"Driver {driver.Name} deleted");
-                    SuccessMessage = $"Driver {driver.Name} deleted successfully";
-                    await LoadDataAsync();
-                }
+                return RedirectToPage("/Account/Login");
             }
+
+            await LoadDataAsync();
 
             if (editId.HasValue)
             {
@@ -67,10 +59,45 @@ namespace EduRideCode.Pages.Admin
                     Status = driver.Status ?? "Active";
                 }
             }
+
+            return Page();
+        }
+
+        public async Task<IActionResult> OnPostDeleteAsync(int deleteId)
+        {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            try
+            {
+                var driver = await _context.Drivers.FindAsync(deleteId);
+                if (driver != null)
+                {
+                    _context.Drivers.Remove(driver);
+                    await _context.SaveChangesAsync();
+                    _logger.Information($"Driver {driver.Name} deleted");
+                    SuccessMessage = $"Driver {driver.Name} deleted successfully";
+                }
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.Error(ex, "Database error while deleting driver");
+                ErrorMessage = $"Cannot delete driver because they are referenced by other records: {ex.InnerException?.Message ?? ex.Message}";
+            }
+
+            await LoadDataAsync();
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 // Get form values with null checks
@@ -136,6 +163,8 @@ namespace EduRideCode.Pages.Admin
                     }
                 }
 
+                int? nullableBusId = AssignedBusId > 0 ? AssignedBusId : null;
+
                 if (IsEdit)
                 {
                     var driver = await _context.Drivers.FindAsync(EditId);
@@ -146,7 +175,7 @@ namespace EduRideCode.Pages.Admin
                         driver.LicenseNumber = LicenseNumber;
                         driver.PhoneNumber = PhoneNumber;
                         driver.Address = Address;
-                        driver.AssignedBusId = AssignedBusId;
+                        driver.AssignedBusId = nullableBusId;
                         driver.Salary = Salary;
                         driver.Status = Status;
                         await _context.SaveChangesAsync();
@@ -166,6 +195,30 @@ namespace EduRideCode.Pages.Admin
                         return Page();
                     }
 
+                    // Create a linked User account for the new driver instead of hardcoding UserId = 1
+                    var defaultDriverEmail = $"{LicenseNumber.Trim().ToLowerInvariant().Replace(" ", "")}@driver.eduride.com";
+                    var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == defaultDriverEmail);
+                    if (existingUser != null)
+                    {
+                        ErrorMessage = $"A user account already exists for email '{defaultDriverEmail}'.";
+                        await LoadDataAsync();
+                        return Page();
+                    }
+
+                    var hasher = new Microsoft.AspNetCore.Identity.PasswordHasher<User>();
+                    var driverUser = new User
+                    {
+                        Email = defaultDriverEmail,
+                        Role = "Driver",
+                        Status = "Approved",
+                        ApprovedAt = DateTime.Now,
+                        ApprovedByAdminId = HttpContext.Session.GetInt32("AdminId"),
+                        CreatedAt = DateTime.Now
+                    };
+                    driverUser.Password = hasher.HashPassword(driverUser, "driver123");
+                    _context.Users.Add(driverUser);
+                    await _context.SaveChangesAsync();
+
                     var newDriver = new EduRideCode.Models.Driver
                     {
                         Name = Name,
@@ -173,11 +226,11 @@ namespace EduRideCode.Pages.Admin
                         LicenseNumber = LicenseNumber,
                         PhoneNumber = PhoneNumber,
                         Address = Address,
-                        AssignedBusId = AssignedBusId,
+                        AssignedBusId = nullableBusId,
                         Salary = Salary,
                         Status = Status,
                         CreatedAt = DateTime.Now,
-                        UserId = 1  // Make sure this user exists
+                        UserId = driverUser.UserId
                     };
 
                     _context.Drivers.Add(newDriver);
@@ -186,7 +239,7 @@ namespace EduRideCode.Pages.Admin
                     if (result > 0)
                     {
                         _logger.Information($"Driver {newDriver.Name} added successfully");
-                        SuccessMessage = $"Driver {newDriver.Name} added successfully";
+                        SuccessMessage = $"Driver {newDriver.Name} added successfully (login email: {defaultDriverEmail})";
                     }
                     else
                     {

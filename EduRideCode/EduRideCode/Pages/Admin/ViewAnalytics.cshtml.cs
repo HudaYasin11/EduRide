@@ -51,14 +51,20 @@ namespace EduRideCode.Pages.Admin
         public string StartDate { get; set; } = "";
         public string EndDate { get; set; } = "";
 
-        public async Task OnGetAsync(string startDate, string endDate)
+        public async Task<IActionResult> OnGetAsync(string startDate, string endDate)
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             // Set date range (default last 30 days)
             StartDate = string.IsNullOrEmpty(startDate) ? DateTime.Now.AddDays(-30).ToString("yyyy-MM-dd") : startDate;
             EndDate = string.IsNullOrEmpty(endDate) ? DateTime.Now.ToString("yyyy-MM-dd") : endDate;
 
             await LoadSummaryStats();
             await LoadChartData();
+            return Page();
         }
 
         private async Task LoadSummaryStats()
@@ -75,38 +81,39 @@ namespace EduRideCode.Pages.Admin
 
         
             var buses = await _context.Buses.ToListAsync();
-            if (buses.Any())
+            var busesWithCapacity = buses.Where(b => b.Capacity > 0).ToList();
+            if (busesWithCapacity.Any())
             {
-                AverageOccupancy = Math.Round(buses.Average(b => (double)b.CurrentOccupancy / b.Capacity * 100), 1);
+                AverageOccupancy = Math.Round(busesWithCapacity.Average(b => (double)b.CurrentOccupancy / b.Capacity * 100), 1);
             }
 
-           
             var trips = await _context.Trips.ToListAsync();
             if (trips.Any())
             {
-                var onTimeTrips = trips.Count(t => t.Status == "OnTime");
+                var onTimeTrips = trips.Count(t => t.Status == "Completed" && t.ETAMinutes <= 5);
                 OnTimeRate = (int)Math.Round((double)onTimeTrips / trips.Count * 100);
             }
             else
             {
-                OnTimeRate = 94;
+                OnTimeRate = 0;
             }
 
-            // Most Active Route
+            // Most Active Route (exclude unassigned students where RouteId is null)
             var studentsByRoute = await _context.Students
+                .Where(s => s.RouteId != null)
                 .GroupBy(s => s.RouteId)
                 .Select(g => new { RouteId = g.Key, Count = g.Count() })
                 .OrderByDescending(g => g.Count)
                 .FirstOrDefaultAsync();
 
-            if (studentsByRoute != null)
+            if (studentsByRoute?.RouteId != null)
             {
-                var route = await _context.Routes.FindAsync(studentsByRoute.RouteId);
-                MostActiveRoute = route?.RouteNumber ?? "Route A";
+                var route = await _context.Routes.FindAsync(studentsByRoute.RouteId.Value);
+                MostActiveRoute = route?.RouteNumber ?? "N/A";
             }
             else
             {
-                MostActiveRoute = "Route A";
+                MostActiveRoute = "N/A";
             }
 
             // Complaint Resolution Rate
@@ -133,12 +140,17 @@ namespace EduRideCode.Pages.Admin
                 occupancyLabelsList.Add(day.ToString("ddd"));
 
                 var tripsOnDay = await _context.Trips
+                    .Include(t => t.Bus)
                     .Where(t => t.StartTime.Date == day.Date)
                     .ToListAsync();
 
                 if (tripsOnDay.Any())
                 {
-                    double avgOccupancy = tripsOnDay.Average(t => (double)t.CurrentOccupancy / 65 * 100);
+                    double avgOccupancy = tripsOnDay.Average(t =>
+                    {
+                        int cap = t.Bus != null && t.Bus.Capacity > 0 ? t.Bus.Capacity : 50;
+                        return (double)t.CurrentOccupancy / cap * 100;
+                    });
                     occupancyValues.Add((int)avgOccupancy);
                 }
                 else
@@ -150,8 +162,9 @@ namespace EduRideCode.Pages.Admin
             OccupancyLabels = JsonSerializer.Serialize(occupancyLabelsList);
             OccupancyData = JsonSerializer.Serialize(occupancyValues);
 
-            // 2. Route Distribution (top 5 routes by student count)
+            // 2. Route Distribution (top 5 routes by student count, excluding null RouteId)
             var routeDistribution = await _context.Students
+                .Where(s => s.RouteId != null)
                 .GroupBy(s => s.RouteId)
                 .Select(g => new { RouteId = g.Key, Count = g.Count() })
                 .OrderByDescending(g => g.Count)
@@ -211,12 +224,12 @@ namespace EduRideCode.Pages.Admin
 
                 if (tripsInWeek.Any())
                 {
-                    int onTimeCount = tripsInWeek.Count(t => t.Status == "OnTime");
+                    int onTimeCount = tripsInWeek.Count(t => t.Status == "Completed" && t.ETAMinutes <= 5);
                     onTimeDataList.Add((int)((double)onTimeCount / tripsInWeek.Count * 100));
                 }
                 else
                 {
-                    onTimeDataList.Add(92);
+                    onTimeDataList.Add(0);
                 }
             }
 
@@ -228,6 +241,11 @@ namespace EduRideCode.Pages.Admin
         // POST handler for Attendance Report
         public async Task<IActionResult> OnPostExportAttendanceAsync(string startDate, string endDate)
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 DateTime fromDate = string.IsNullOrEmpty(startDate) ? DateTime.Now.AddDays(-30) : DateTime.Parse(startDate);
@@ -260,6 +278,11 @@ namespace EduRideCode.Pages.Admin
         // POST handler for Challan Report
         public async Task<IActionResult> OnPostExportChallanAsync(string startDate, string endDate)
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 DateTime fromDate = string.IsNullOrEmpty(startDate) ? DateTime.Now.AddDays(-30) : DateTime.Parse(startDate);
@@ -292,6 +315,11 @@ namespace EduRideCode.Pages.Admin
         // POST handler for Occupancy Report
         public async Task<IActionResult> OnPostExportOccupancyAsync(string startDate, string endDate)
         {
+            if (HttpContext.Session.GetInt32("AdminId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
             try
             {
                 var buses = await _context.Buses.ToListAsync();
