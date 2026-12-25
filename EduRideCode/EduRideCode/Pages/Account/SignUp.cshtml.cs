@@ -41,10 +41,10 @@ namespace EduRideCode.Pages.Account
                 return Page();
             }
 
-            string normalizedEmail = email.Trim();
+            string normalizedEmail = email.Trim().ToLowerInvariant();
 
-            // Check if email already exists
-            var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
+            // Check if email already exists (case-insensitive)
+            var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
             if (existingUser != null)
             {
                 ErrorMessage = "Email already registered. Please login.";

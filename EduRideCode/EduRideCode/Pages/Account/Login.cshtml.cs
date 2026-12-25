@@ -40,11 +40,11 @@ namespace EduRideCode.Pages.Account
                 return Page();
             }
 
-            string normalizedEmail = Email.Trim();
+            string normalizedEmail = Email.Trim().ToLowerInvariant();
 
-            // Find user by email
+            // Find user by email (case-insensitive for TiDB utf8mb4_bin collation)
             var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == normalizedEmail);
+                .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
 
             if (user == null || !VerifyPassword(user, Password, out bool needsUpgrade))
             {
