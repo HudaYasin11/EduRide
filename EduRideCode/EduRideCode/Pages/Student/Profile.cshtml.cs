@@ -41,6 +41,9 @@ namespace EduRideCode.Pages.Student
         [BindProperty]
         public string? NewPassword { get; set; }
 
+        [BindProperty]
+        public string? ConfirmNewPassword { get; set; }
+
         public string Email { get; set; } = "";
         public string UserInitials { get; set; } = "ST";
         public List<EduRideCode.Models.Route> Routes { get; set; } = new();
@@ -100,42 +103,62 @@ namespace EduRideCode.Pages.Student
                 return Page();
             }
 
-            student.Name = FullName.Trim();
-            student.RegistrationNumber = RegistrationNumber?.Trim() ?? "";
-            student.PhoneNumber = PhoneNumber?.Trim() ?? "";
-            student.Address = Address?.Trim() ?? "";
-            student.RouteId = RouteId.HasValue && RouteId.Value > 0 ? RouteId.Value : null;
-
-            HttpContext.Session.SetString("StudentName", student.Name);
-            UserInitials = GetInitials(student.Name);
-
-            // Optional password change
-            if (!string.IsNullOrEmpty(NewPassword) || !string.IsNullOrEmpty(CurrentPassword))
+            // Optional password change — validate before mutating profile/session
+            bool passwordChanged = false;
+            if (!string.IsNullOrEmpty(NewPassword) || !string.IsNullOrEmpty(CurrentPassword) || !string.IsNullOrEmpty(ConfirmNewPassword))
             {
                 if (string.IsNullOrEmpty(CurrentPassword) || string.IsNullOrEmpty(NewPassword))
                 {
                     ErrorMessage = "Enter both your current password and new password to change your password.";
+                    UserInitials = GetInitials(student.Name);
                     return Page();
                 }
 
                 if (NewPassword.Length < 6)
                 {
                     ErrorMessage = "New password must be at least 6 characters long.";
+                    UserInitials = GetInitials(student.Name);
+                    return Page();
+                }
+
+                if (NewPassword != ConfirmNewPassword)
+                {
+                    ErrorMessage = "New password and Confirm New Password do not match.";
+                    UserInitials = GetInitials(student.Name);
                     return Page();
                 }
 
                 if (!VerifyPassword(student.User, CurrentPassword))
                 {
                     ErrorMessage = "Current password is incorrect.";
+                    UserInitials = GetInitials(student.Name);
                     return Page();
                 }
 
                 var hasher = new PasswordHasher<User>();
                 student.User.Password = hasher.HashPassword(student.User, NewPassword);
+                passwordChanged = true;
             }
 
+            student.Name = FullName.Trim();
+            student.RegistrationNumber = RegistrationNumber?.Trim() ?? "";
+            student.PhoneNumber = PhoneNumber?.Trim() ?? "";
+            student.Address = Address?.Trim() ?? "";
+            student.RouteId = RouteId.HasValue && RouteId.Value > 0 ? RouteId.Value : null;
+
             await _context.SaveChangesAsync();
-            SuccessMessage = "Profile updated successfully!";
+
+            HttpContext.Session.SetString("StudentName", student.Name);
+            UserInitials = GetInitials(student.Name);
+
+            CurrentPassword = "";
+            NewPassword = "";
+            ConfirmNewPassword = "";
+            ModelState.Clear();
+
+            SuccessMessage = passwordChanged
+                ? "Profile and password updated successfully! Use your new password next time you log in."
+                : "Profile updated successfully!";
             return Page();
         }
 
