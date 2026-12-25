@@ -28,13 +28,20 @@ namespace EduRideCode.Pages.Student
         [BindProperty]
         public string Description { get; set; }
 
-        public List<EduRideCode.Models.Route> Routes { get; set; }
-        public List<Bus> Buses { get; set; }
-        public List<RecentComplaint> RecentComplaints { get; set; }
+        public List<EduRideCode.Models.Route> Routes { get; set; } = new();
+        public List<Bus> Buses { get; set; } = new();
+        public List<RecentComplaint> RecentComplaints { get; set; } = new();
+        public string UserInitials { get; set; } = "ST";
 
         public SubmitComplaintModel(EduRideDbContext context)
         {
             _context = context;
+        }
+
+        private string GetStudentInitials()
+        {
+            var name = HttpContext.Session.GetString("StudentName") ?? "";
+            return name.Length >= 2 ? name.Substring(0, 2).ToUpper() : "ST";
         }
 
         public async Task<IActionResult> OnGetAsync()
@@ -45,6 +52,7 @@ namespace EduRideCode.Pages.Student
                 return RedirectToPage("/Account/Login");
             }
 
+            UserInitials = GetStudentInitials();
             IncidentDate = DateTime.Today;
             await ReloadPageDataAsync(studentId);
             return Page();
@@ -60,6 +68,8 @@ namespace EduRideCode.Pages.Student
                 TempData["ErrorMessage"] = "Please login as a student to submit a complaint.";
                 return RedirectToPage("/Account/Login");
             }
+
+            UserInitials = GetStudentInitials();
 
             // Validation
             if (string.IsNullOrEmpty(ComplaintType))
@@ -158,16 +168,21 @@ namespace EduRideCode.Pages.Student
             }
 
             var recent = await _context.Complaints
+                .Include(c => c.Route)
+                .Include(c => c.Bus)
                 .Where(c => c.StudentId == studentId)
                 .OrderByDescending(c => c.CreatedAt)
-                .Take(3)
                 .ToListAsync();
 
             RecentComplaints = recent.Select(c => new RecentComplaint
             {
                 ComplaintId = c.ComplaintId,
-                ComplaintType = c.ComplaintType,
-                Status = c.Status,
+                ComplaintType = c.ComplaintType ?? "",
+                Description = c.Description ?? "",
+                RouteName = c.Route?.RouteName ?? "N/A",
+                BusNumber = c.Bus?.BusNumber ?? "N/A",
+                Status = c.Status ?? "Pending",
+                AdminResponse = c.AdminResponse ?? "",
                 CreatedAt = c.CreatedAt
             }).ToList();
         }
@@ -176,8 +191,12 @@ namespace EduRideCode.Pages.Student
     public class RecentComplaint
     {
         public int ComplaintId { get; set; }
-        public string ComplaintType { get; set; }
-        public string Status { get; set; }
+        public string ComplaintType { get; set; } = "";
+        public string Description { get; set; } = "";
+        public string RouteName { get; set; } = "";
+        public string BusNumber { get; set; } = "";
+        public string Status { get; set; } = "Pending";
+        public string AdminResponse { get; set; } = "";
         public DateTime CreatedAt { get; set; }
     }
 }

@@ -5,7 +5,7 @@
     ViewData["Title"] = "Find Route | EduRide";
     ViewData["PageTitle"] = "Find Your Route";
     ViewData["PageSubtitle"] = "Enter your current location and destination to find available buses";
-    ViewData["UserInitials"] = "ST";
+    ViewData["UserInitials"] = Model.UserInitials;
 }
 
 <div class="find-route-container">
@@ -43,10 +43,10 @@
                 <label><i class="fas fa-sun"></i> Shift *</label>
                 <div class="shift-options">
                     <label class="shift-option">
-                        <input type="radio" asp-for="Shift" value="Morning" checked> 🌅 Morning (7:00 AM - 4:00 PM)
+                        <input type="radio" asp-for="Shift" value="Morning" checked> 🌅 Morning (7:00 AM - 12:00 PM)
                     </label>
                     <label class="shift-option">
-                        <input type="radio" asp-for="Shift" value="Evening"> 🌙 Evening (11:00 AM - 6:00 PM)
+                        <input type="radio" asp-for="Shift" value="Evening"> 🌙 Evening (1:00 PM - 8:00 PM)
                     </label>
                 </div>
             </div>

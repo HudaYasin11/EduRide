@@ -1,11 +1,11 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Student.ViewChallanModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "View Challan | EduRide";
     ViewData["PageTitle"] = "My Challans";
     ViewData["PageSubtitle"] = "View your fines and payment status";
-    ViewData["UserInitials"] = "ST";
+    ViewData["UserInitials"] = Model.UserInitials;
 }
 
 @if (TempData["SuccessMessage"] != null)
@@ -45,28 +45,33 @@
         <option value="pending">Pending</option>
         <option value="paid">Paid</option>
     </select>
-    <button class="btn-download" onclick="alert('Downloading challan summary report...')">
+    <a href="/Student/ViewChallan?handler=DownloadSummary" class="btn-download" style="text-decoration:none;display:inline-flex;align-items:center;gap:0.4rem;">
         <i class="fas fa-download"></i> Download Summary
-    </button>
+    </a>
 </div>
 
 <div class="challan-table-container">
     <table class="challan-table">
         <thead>
-            <tr><th>Challan ID</th><th>Violation Type</th><th>Amount</th><th>Issue Date</th><th>Due Date</th><th>Status</th><th>Action</th></tr>
+            <tr><th>Challan ID</th><th>Bus</th><th>Violation Type</th><th>Amount</th><th>Issue Date</th><th>Due / Paid Date</th><th>Status</th><th>Action</th></tr>
         </thead>
         <tbody id="challanBody">
             @foreach (var challan in Model.PendingChallans)
             {
                 <tr class="pending-row">
                     <td>@challan.ChallanId</td>
+                    <td>@challan.BusNumber</td>
                     <td>@challan.ViolationType</td>
                     <td>PKR @challan.Amount.ToString("N0")</td>
                     <td>@challan.IssueDate</td>
                     <td>@challan.DueDate</td>
                     <td class="status-pending">UNPAID</td>
                     <td>
-                        <button class="btn-pay" onclick="payChallan(@challan.ChallanId, @challan.Amount)">
+                        <button type="button" class="btn-pay"
+                                data-id="@challan.ChallanId"
+                                data-amount="@challan.Amount"
+                                data-duedate="@challan.DueDate"
+                                onclick="payChallanFromButton(this)">
                             Pay Now
                         </button>
                     </td>
@@ -74,17 +79,18 @@
             }
             @foreach (var challan in Model.PaidChallans)
             {
-                <tr class="paid-row" style="display: none;">
+                <tr class="paid-row">
                     <td>@challan.ChallanId</td>
+                    <td>@challan.BusNumber</td>
                     <td>@challan.ViolationType</td>
                     <td>PKR @challan.Amount.ToString("N0")</td>
                     <td>@challan.IssueDate</td>
-                    <td>-</td>
+                    <td>@challan.PaidDate (@challan.PaymentMethod)</td>
                     <td class="status-paid">PAID</td>
                     <td>
-                        <button class="btn-view" onclick="alert('Receipt for Challan #@challan.ChallanId')">
+                        <a href="/Student/ViewChallan?handler=Receipt&challanId=@challan.ChallanId" class="btn-view" style="text-decoration:none;display:inline-block;">
                             View Receipt
-                        </button>
+                        </a>
                     </td>
                 </tr>
             }
@@ -107,18 +113,19 @@
             <h3>Pay Challan</h3>
             <button class="close-modal" onclick="closePaymentModal()">&times;</button>
         </div>
-        <div class="modal-body">
-            <p><strong>Challan ID:</strong> <span id="modalChallanId"></span></p>
+        <form method="post" asp-page-handler="Pay" class="modal-body">
+            <input type="hidden" name="challanId" id="modalChallanIdInput" />
+            <p><strong>Challan ID:</strong> #<span id="modalChallanId"></span></p>
             <p><strong>Amount:</strong> PKR <span id="modalAmount"></span></p>
             <p><strong>Due Date:</strong> <span id="modalDueDate"></span></p>
             <div class="payment-methods">
-                <label><input type="radio" name="payment" value="credit" checked> 💳 Credit Card</label>
-                <label><input type="radio" name="payment" value="jazzcash"> 📱 JazzCash</label>
-                <label><input type="radio" name="payment" value="easypaisa"> 📱 EasyPaisa</label>
-                <label><input type="radio" name="payment" value="bank"> 🏦 Bank Transfer</label>
+                <label><input type="radio" name="paymentMethod" value="Credit Card" checked> 💳 Credit Card</label>
+                <label><input type="radio" name="paymentMethod" value="JazzCash"> 📱 JazzCash</label>
+                <label><input type="radio" name="paymentMethod" value="EasyPaisa"> 📱 EasyPaisa</label>
+                <label><input type="radio" name="paymentMethod" value="Bank Transfer"> 🏦 Bank Transfer</label>
             </div>
-            <button class="btn-pay-now" onclick="processPayment()">Pay Now</button>
-        </div>
+            <button type="submit" class="btn-pay-now">Confirm Payment</button>
+        </form>
     </div>
 </div>
 
@@ -316,9 +323,6 @@
 </style>
 
 <script>
-    let selectedChallanId = 0;
-    let selectedAmount = 0;
-
     function filterChallans() {
         const filter = document.getElementById('statusFilter').value;
         const pendingRows = document.querySelectorAll('.pending-row');
@@ -336,39 +340,19 @@
         }
     }
 
-    function payChallan(challanId, amount) {
-        selectedChallanId = challanId;
-        selectedAmount = amount;
-        document.getElementById('modalChallanId').innerText = challanId;
+    function payChallanFromButton(btn) {
+        const id = btn.dataset.id;
+        const amount = Number(btn.dataset.amount || 0);
+        const dueDate = btn.dataset.duedate || '-';
+        document.getElementById('modalChallanIdInput').value = id;
+        document.getElementById('modalChallanId').innerText = id;
         document.getElementById('modalAmount').innerText = amount.toLocaleString();
+        document.getElementById('modalDueDate').innerText = dueDate;
         document.getElementById('paymentModal').style.display = 'flex';
     }
 
     function closePaymentModal() {
         document.getElementById('paymentModal').style.display = 'none';
-    }
-
-    function processPayment() {
-        const paymentMethod = document.querySelector('input[name="payment"]:checked').value;
-
-        fetch(`/Student/ViewChallan?handler=Pay&challanId=${selectedChallanId}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
-            }
-        }).then(response => {
-            if (response.ok) {
-                alert(`✅ Payment of PKR ${selectedAmount.toLocaleString()} successful via ${paymentMethod}!`);
-                location.reload();
-            } else {
-                alert('Payment failed. Please try again.');
-            }
-        }).catch(error => {
-            alert('Payment failed. Please try again.');
-        });
-
-        closePaymentModal();
     }
 
     window.onclick = function(event) {

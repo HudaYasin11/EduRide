@@ -15,19 +15,20 @@ namespace EduRideCode.Pages.Student
         private readonly EduRideDbContext _context;
 
         [BindProperty]
-        public string SelectedRoute { get; set; }
+        public string SelectedRoute { get; set; } = "";
 
-        public List<EduRideCode.Models.Route> Routes { get; set; }
-        public BusLocationData BusLocation { get; set; }
+        public List<EduRideCode.Models.Route> Routes { get; set; } = new();
+        public BusLocationData? BusLocation { get; set; }
         public List<StopStatus> StopStatuses { get; set; } = new List<StopStatus>();
+        public string UserInitials { get; set; } = "ST";
 
         // Map properties
         public string RoutePointsJson { get; set; } = "[]";
         public string StopsJson { get; set; } = "[]";
-        public double BusLatitude { get; set; }
-        public double BusLongitude { get; set; }
-        public double StudentStopLatitude { get; set; }
-        public double StudentStopLongitude { get; set; }
+        public double BusLatitude { get; set; } = 31.5204;
+        public double BusLongitude { get; set; } = 74.3587;
+        public double StudentStopLatitude { get; set; } = 31.5210;
+        public double StudentStopLongitude { get; set; } = 74.3590;
         public string StudentStopName { get; set; } = "";
 
         public TrackETAModel(EduRideDbContext context)
@@ -35,8 +36,21 @@ namespace EduRideCode.Pages.Student
             _context = context;
         }
 
-        public async Task OnGetAsync(string? route)
+        private string GetStudentInitials()
         {
+            var name = HttpContext.Session.GetString("StudentName") ?? "";
+            return name.Length >= 2 ? name.Substring(0, 2).ToUpper() : "ST";
+        }
+
+        public async Task<IActionResult> OnGetAsync(string? route)
+        {
+            if (HttpContext.Session.GetInt32("StudentId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            UserInitials = GetStudentInitials();
+
             Routes = await _context.Routes
                 .Where(r => r.Status == "Active")
                 .ToListAsync();
@@ -51,16 +65,54 @@ namespace EduRideCode.Pages.Student
                 SelectedRoute = Routes.First().RouteName;
                 await LoadBusLocation();
             }
+
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            if (HttpContext.Session.GetInt32("StudentId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            UserInitials = GetStudentInitials();
+
             Routes = await _context.Routes
                 .Where(r => r.Status == "Active")
                 .ToListAsync();
 
             await LoadBusLocation();
             return Page();
+        }
+
+        public async Task<IActionResult> OnGetLiveAsync(string route)
+        {
+            if (HttpContext.Session.GetInt32("StudentId") == null)
+            {
+                return Unauthorized();
+            }
+
+            SelectedRoute = route ?? "";
+            await LoadBusLocation();
+
+            if (BusLocation == null)
+            {
+                return new JsonResult(new { found = false });
+            }
+
+            return new JsonResult(new
+            {
+                found = true,
+                busNumber = BusLocation.BusNumber,
+                currentLocation = BusLocation.CurrentLocation,
+                nextStop = BusLocation.NextStop,
+                eta = BusLocation.ETA,
+                progress = BusLocation.Progress,
+                status = BusLocation.Status,
+                lat = BusLatitude,
+                lng = BusLongitude
+            });
         }
 
         private async Task LoadBusLocation()

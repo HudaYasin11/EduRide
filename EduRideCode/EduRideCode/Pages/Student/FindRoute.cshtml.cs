@@ -21,24 +21,44 @@ namespace EduRideCode.Pages.Student
         [BindProperty]
         public string Shift { get; set; }
 
-        public List<RouteResult> SearchResults { get; set; }
-        public List<string> LocationList { get; set; }
+        public List<RouteResult> SearchResults { get; set; } = new();
+        public List<string> LocationList { get; set; } = new();
+        public string UserInitials { get; set; } = "ST";
 
         public FindRouteModel(EduRideDbContext context)
         {
             _context = context;
         }
 
-        public async Task OnGetAsync()
+        private string GetStudentInitials()
         {
+            var name = HttpContext.Session.GetString("StudentName") ?? "";
+            return name.Length >= 2 ? name.Substring(0, 2).ToUpper() : "ST";
+        }
+
+        public async Task<IActionResult> OnGetAsync()
+        {
+            if (HttpContext.Session.GetInt32("StudentId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            UserInitials = GetStudentInitials();
             LocationList = await _context.BusStops
                 .Select(s => s.StopName)
                 .Distinct()
                 .ToListAsync();
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            if (HttpContext.Session.GetInt32("StudentId") == null)
+            {
+                return RedirectToPage("/Account/Login");
+            }
+
+            UserInitials = GetStudentInitials();
             LocationList = await _context.BusStops
                 .Select(s => s.StopName)
                 .Distinct()

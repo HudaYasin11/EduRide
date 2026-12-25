@@ -79,6 +79,10 @@ namespace EduRideCode.Pages.Student
             // ✅ Now access RouteName
             string routeName = route != null ? route.RouteName : "Unknown";
 
+            int occupancyPercent = bus.Capacity > 0
+                ? System.Math.Min(100, (int)System.Math.Round((double)bus.CurrentOccupancy / bus.Capacity * 100))
+                : 0;
+
             BusInfo = new BusInfoDisplay
             {
                 BusNumber = bus.BusNumber,
@@ -87,7 +91,9 @@ namespace EduRideCode.Pages.Student
                 CurrentStop = currentTrip?.CurrentStop ?? "Unknown",
                 NextStop = currentTrip?.NextStop ?? "Unknown",
                 ETA = currentTrip?.ETAMinutes ?? 5,
-                Occupancy = bus.CurrentOccupancy
+                Occupancy = bus.CurrentOccupancy,
+                Capacity = bus.Capacity,
+                OccupancyPercent = occupancyPercent
             };
 
             return Page();
@@ -96,12 +102,14 @@ namespace EduRideCode.Pages.Student
 
     public class BusInfoDisplay
     {
-        public string BusNumber { get; set; }
-        public string RouteName { get; set; }
-        public string DriverName { get; set; }
-        public string CurrentStop { get; set; }
-        public string NextStop { get; set; }
+        public string BusNumber { get; set; } = "";
+        public string RouteName { get; set; } = "";
+        public string DriverName { get; set; } = "";
+        public string CurrentStop { get; set; } = "";
+        public string NextStop { get; set; } = "";
         public int ETA { get; set; }
         public int Occupancy { get; set; }
+        public int Capacity { get; set; }
+        public int OccupancyPercent { get; set; }
     }
 }

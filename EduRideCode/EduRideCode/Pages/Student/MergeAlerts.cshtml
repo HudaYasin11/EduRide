@@ -1,11 +1,11 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Student.MergeAlertsModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Merge Alerts | EduRide";
     ViewData["PageTitle"] = "Route Merge Alerts";
     ViewData["PageSubtitle"] = "Get notified when routes merge or change";
-    ViewData["UserInitials"] = "ST";
+    ViewData["UserInitials"] = Model.UserInitials;
 }
 
 <div class="alert-header">
@@ -13,9 +13,11 @@
         <i class="fas fa-bell"></i>
         <span>@Model.UnreadCount New Alerts</span>
     </div>
-    <button class="btn-mark-read" onclick="location.href='/Student/MergeAlerts?handler=MarkAllRead'">
-        Mark all as read
-    </button>
+    <form method="post" asp-page-handler="MarkAllRead" style="display:inline;">
+        <button type="submit" class="btn-mark-read">
+            Mark all as read
+        </button>
+    </form>
 </div>
 
 <div class="alert-list">
@@ -41,9 +43,10 @@
                 <div class="alert-time">@alert.MergeDate.ToString("dd-MMM-yyyy")</div>
                 @if (!alert.IsRead)
                 {
-                    <button class="btn-mark-read-single" onclick="location.href='/Student/MergeAlerts?handler=MarkRead&mergeId=@alert.MergeId'">
-                        ✓
-                    </button>
+                    <form method="post" asp-page-handler="MarkRead" style="display:inline;">
+                        <input type="hidden" name="mergeId" value="@alert.MergeId" />
+                        <button type="submit" class="btn-mark-read-single" title="Mark as read">✓</button>
+                    </form>
                 }
             </div>
         }

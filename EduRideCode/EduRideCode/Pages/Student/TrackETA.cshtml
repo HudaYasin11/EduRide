@@ -1,11 +1,11 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Student.TrackETAModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Live Tracking | EduRide";
     ViewData["PageTitle"] = "Live Bus Tracking";
     ViewData["PageSubtitle"] = "Track your bus in real-time with accurate ETA";
-    ViewData["UserInitials"] = "ST";
+    ViewData["UserInitials"] = Model.UserInitials;
 }
 
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -29,7 +29,7 @@
     </form>
 </div>
 
-@if(true)
+@if (Model.BusLocation != null)
 {
     <div class="tracking-container">
         <!-- REAL MAP -->
@@ -55,9 +55,9 @@
             </div>
 
             <div class="location-info">
-                <div><strong>Current Location:</strong> @Model.BusLocation.CurrentLocation</div>
-                <div><strong>Next Stop:</strong> @Model.BusLocation.NextStop</div>
-                <div><strong>ETA:</strong> <span class="eta-value">@Model.BusLocation.ETA minutes</span></div>
+                <div><strong>Current Location:</strong> <span id="currentLocationText">@Model.BusLocation.CurrentLocation</span></div>
+                <div><strong>Next Stop:</strong> <span id="nextStopText">@Model.BusLocation.NextStop</span></div>
+                <div><strong>ETA:</strong> <span class="eta-value" id="etaText">@Model.BusLocation.ETA minutes</span></div>
             </div>
 
             <div class="eta-card">
@@ -331,13 +331,16 @@ else
     // Data from server
     const routePoints = @Html.Raw(Model.RoutePointsJson ?? "[]");
     const stopsData = @Html.Raw(Model.StopsJson ?? "[]");
-    let busLat = @Model.BusLatitude;
-    let busLng = @Model.BusLongitude;
+    const busLatInit = @Model.BusLatitude;
+    const busLngInit = @Model.BusLongitude;
+    let busLat = busLatInit;
+    let busLng = busLngInit;
     const studentLat = @Model.StudentStopLatitude;
     const studentLng = @Model.StudentStopLongitude;
-    let currentProgress = @Model.BusLocation?.Progress ?? 0;
+    let currentProgress = @(Model.BusLocation?.Progress ?? 0);
 
     function initMap() {
+        if (!document.getElementById('map')) return;
     // Center map on route start or default location
     let centerLat = 31.5204;
     let centerLng = 74.3587;
@@ -389,32 +392,40 @@ else
     });
     }
 
+    const selectedRouteName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.SelectedRoute ?? ""));
+
     function updateBusPosition() {
-    // Simulate bus movement - in real app, fetch from API
-    if (routePoints.length > 1 && currentProgress < 100) {
-    currentProgress += 2;
-    if (currentProgress > 100) currentProgress = 100;
+        if (!selectedRouteName) return;
 
-    document.getElementById('progressFill').style.width = currentProgress + '%';
-    document.getElementById('progressPercent').innerText = currentProgress + '%';
+        fetch(`/Student/TrackETA?handler=Live&route=${encodeURIComponent(selectedRouteName)}`)
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if (!data || !data.found) return;
 
-    const pointIndex = Math.floor((currentProgress / 100) * (routePoints.length - 1));
-    if (pointIndex < routePoints.length) {
-    busLat = routePoints[pointIndex][0];
-    busLng = routePoints[pointIndex][1];
-    busMarker.setLatLng([busLat, busLng]);
+                const progressFill = document.getElementById('progressFill');
+                const progressPercent = document.getElementById('progressPercent');
+                const etaText = document.getElementById('etaText');
+                const etaBig = document.querySelector('.eta-big');
+                const currentLoc = document.getElementById('currentLocationText');
+                const nextStop = document.getElementById('nextStopText');
 
-    const remainingPoints = routePoints.length - pointIndex;
-    const etaMinutes = Math.max(1, Math.floor(remainingPoints * 1.5));
-    document.querySelector('.eta-value').innerText = etaMinutes;
-    document.querySelector('.eta-big').innerText = etaMinutes;
-    busMarker.getPopup().setContent('<b>Bus @Model.BusLocation?.BusNumber</b><br>ETA: ' + etaMinutes + ' min');
-    }
-    }
+                if (progressFill) progressFill.style.width = data.progress + '%';
+                if (progressPercent) progressPercent.innerText = data.progress + '%';
+                if (etaText) etaText.innerText = data.eta + ' minutes';
+                if (etaBig) etaBig.innerText = data.eta;
+                if (currentLoc) currentLoc.innerText = data.currentLocation;
+                if (nextStop) nextStop.innerText = data.nextStop;
+
+                if (busMarker && data.lat && data.lng) {
+                    busMarker.setLatLng([data.lat, data.lng]);
+                    busMarker.getPopup().setContent(`<b>Bus ${data.busNumber || ''}</b><br>ETA: ${data.eta} min`);
+                }
+            })
+            .catch(() => { /* keep last known state on transient network errors */ });
     }
 
     initMap();
 
-    // Update every 10 seconds
-    let updateInterval = setInterval(updateBusPosition, 10000);
+    // Poll live trip data every 15 seconds
+    let updateInterval = setInterval(updateBusPosition, 15000);
 </script>

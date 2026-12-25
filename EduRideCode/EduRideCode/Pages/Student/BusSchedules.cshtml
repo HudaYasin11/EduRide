@@ -1,11 +1,11 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Student.BusSchedulesModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
     ViewData["Title"] = "Bus Schedules | EduRide";
     ViewData["PageTitle"] = "Bus Schedules";
     ViewData["PageSubtitle"] = "View and filter bus timetables by route, day, and shift";
-    ViewData["UserInitials"] = "ST";
+    ViewData["UserInitials"] = Model.UserInitials;
 }
 
 <!-- Filter Section -->
@@ -45,9 +45,10 @@
         </select>
 
         <button type="submit" class="btn-filter">Apply Filters</button>
-        <button type="button" class="btn-download" onclick="alert('Schedule PDF will be downloaded.')">
+        <a href="/Student/BusSchedules?handler=DownloadPdf&route=@Uri.EscapeDataString(Model.SelectedRoute ?? "")&day=@Uri.EscapeDataString(Model.SelectedDay ?? "")&shift=@Uri.EscapeDataString(Model.SelectedShift ?? "")"
+           class="btn-download" style="text-decoration:none;display:inline-flex;align-items:center;gap:0.4rem;">
             <i class="fas fa-download"></i> Download PDF
-        </button>
+        </a>
     </div>
 </form>
 
