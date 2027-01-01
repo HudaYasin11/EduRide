@@ -1,3 +1,4 @@
+using EduRideCode.BL;
 using EduRideCode.BL.Logging;
 using EduRideCode.Models;
 using Microsoft.AspNetCore.Mvc;
@@ -10,11 +11,13 @@ namespace EduRideCode.Pages.Admin
     {
         private readonly EduRideDbContext _context;
         private readonly IAppLogger _logger;
+        private readonly ChallanService _challanService;
 
-        public ManageChallansModel(EduRideDbContext context, IAppLogger logger)
+        public ManageChallansModel(EduRideDbContext context, IAppLogger logger, ChallanService challanService)
         {
             _context = context;
             _logger = logger;
+            _challanService = challanService;
         }
 
         public List<Challan> Challans { get; set; } = new List<Challan>();
@@ -84,14 +87,10 @@ namespace EduRideCode.Pages.Admin
                 return RedirectToPage("/Account/Login");
             }
 
-            var challan = await _context.Challans.FindAsync(markPaidId);
-            if (challan != null && challan.Status == "Unpaid")
+            bool paid = await _challanService.PayChallan(markPaidId, "Cash");
+            if (paid)
             {
-                challan.Status = "Paid";
-                challan.PaidDate = DateTime.Now;
-                challan.PaymentMethod = "Cash";
-                await _context.SaveChangesAsync();
-                _logger.Information($"Challan #{challan.ChallanId} marked as paid");
+                _logger.Information($"Challan #{markPaidId} marked as paid");
             }
             return RedirectToPage();
         }
@@ -176,22 +175,10 @@ namespace EduRideCode.Pages.Admin
                 }
                 else
                 {
-                    var newChallan = new Challan
-                    {
-                        OffenderType = OffenderType,
-                        OffenderId = OffenderId,
-                        BusId = BusId,
-                        Amount = Amount,
-                        ViolationType = ViolationType,
-                        Description = Description,
-                        Status = "Unpaid",
-                        IssueDate = DateTime.Now,
-                        DueDate = DateTime.Now.AddDays(14),
-                        IssuedByAdminId = adminId.Value
-                    };
-                    _context.Challans.Add(newChallan);
+                    var newChallan = await _challanService.IssueChallan(
+                        OffenderType, OffenderId, BusId, Amount, ViolationType, Description);
+                    newChallan.IssuedByAdminId = adminId.Value;
                     await _context.SaveChangesAsync();
-                    _logger.Information($"Challan #{newChallan.ChallanId} issued for {Amount} PKR");
                 }
 
                 return RedirectToPage();

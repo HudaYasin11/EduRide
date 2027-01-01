@@ -1,3 +1,4 @@
+using EduRideCode.BL;
 using EduRideCode.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -13,6 +14,7 @@ namespace EduRideCode.Pages.Student
     public class TrackETAModel : PageModel
     {
         private readonly EduRideDbContext _context;
+        private readonly ETACalculator _etaCalculator;
 
         [BindProperty]
         public string SelectedRoute { get; set; } = "";
@@ -31,9 +33,10 @@ namespace EduRideCode.Pages.Student
         public double StudentStopLongitude { get; set; } = 74.3590;
         public string StudentStopName { get; set; } = "";
 
-        public TrackETAModel(EduRideDbContext context)
+        public TrackETAModel(EduRideDbContext context, ETACalculator etaCalculator)
         {
             _context = context;
+            _etaCalculator = etaCalculator;
         }
 
         private string GetStudentInitials()
@@ -146,12 +149,18 @@ namespace EduRideCode.Pages.Student
                     ? (double)(currentStopIndex + 1) / stops.Count * 100
                     : 0;
 
-                // Calculate ETA based on remaining segment distances
+                // Calculate ETA based on remaining segment distances via ETACalculator
                 double remainingDistance = currentStopIndex >= 0
                     ? stops.Skip(currentStopIndex + 1).Sum(s => s.DistanceFromPrevious)
                     : stops.Sum(s => s.DistanceFromPrevious);
 
-                int etaMinutes = remainingDistance > 0 ? (int)Math.Round(remainingDistance / 30.0 * 60.0) : 2;
+                int speedKmh = (activeTrip != null && activeTrip.Speed > 0)
+                    ? activeTrip.Speed
+                    : _etaCalculator.GetAverageSpeedForRoute(route.RouteId);
+
+                int etaMinutes = remainingDistance > 0
+                    ? _etaCalculator.CalculateETA((int)Math.Ceiling(remainingDistance), speedKmh)
+                    : 2;
                 if (etaMinutes < 1) etaMinutes = 2;
 
                 BusLocation = new BusLocationData

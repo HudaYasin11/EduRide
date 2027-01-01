@@ -1,3 +1,4 @@
+using EduRideCode.BL;
 using EduRideCode.Models;
 using iTextSharp.text;
 using iTextSharp.text.pdf;
@@ -14,6 +15,7 @@ namespace EduRideCode.Pages.Student
     public class ViewChallanModel : PageModel
     {
         private readonly EduRideDbContext _context;
+        private readonly ChallanService _challanService;
 
         public List<ChallanDisplay> PendingChallans { get; set; } = new();
         public List<ChallanDisplay> PaidChallans { get; set; } = new();
@@ -21,9 +23,10 @@ namespace EduRideCode.Pages.Student
         public decimal TotalPaidAmount { get; set; }
         public string UserInitials { get; set; } = "ST";
 
-        public ViewChallanModel(EduRideDbContext context)
+        public ViewChallanModel(EduRideDbContext context, ChallanService challanService)
         {
             _context = context;
+            _challanService = challanService;
         }
 
         private string GetStudentInitials()
@@ -99,11 +102,10 @@ namespace EduRideCode.Pages.Student
                 && challan.OffenderId == studentId.Value
                 && challan.Status == "Unpaid")
             {
-                challan.Status = "Paid";
-                challan.PaidDate = System.DateTime.Now;
-                challan.PaymentMethod = method;
-                await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = $"Challan #{challanId} paid successfully via {method}!";
+                if (await _challanService.PayChallan(challanId, method))
+                {
+                    TempData["SuccessMessage"] = $"Challan #{challanId} paid successfully via {method}!";
+                }
             }
 
             return RedirectToPage();

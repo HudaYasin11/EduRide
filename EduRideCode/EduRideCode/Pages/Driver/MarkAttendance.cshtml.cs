@@ -1,3 +1,4 @@
+using EduRideCode.BL;
 using EduRideCode.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -8,11 +9,13 @@ namespace EduRideCode.Pages.Driver
     public class MarkAttendanceModel : PageModel
     {
         private readonly EduRideDbContext _context;
+        private readonly AttendanceService _attendanceService;
         private int _driverId; 
 
-        public MarkAttendanceModel(EduRideDbContext context)
+        public MarkAttendanceModel(EduRideDbContext context, AttendanceService attendanceService)
         {
             _context = context;
+            _attendanceService = attendanceService;
         }
 
         public string DriverName { get; set; } = "";
@@ -62,27 +65,16 @@ namespace EduRideCode.Pages.Driver
 
                 if (action == "checkin")
                 {
-                    var existing = await _context.Attendances
-                        .FirstOrDefaultAsync(a => a.DriverId == _driverId && a.Date.Date == DateTime.Today);
+                    await LoadDriverInfo();
+                    bool checkedIn = await _attendanceService.MarkCheckIn(_driverId, Shift);
 
-                    if (existing != null)
+                    if (!checkedIn)
                     {
                         ErrorMessage = "You have already checked in today!";
                         await LoadAllData();
                         return Page();
                     }
 
-                    var newAttendance = new Attendance
-                    {
-                        DriverId = _driverId,
-                        Date = DateTime.Today,
-                        CheckInTime = DateTime.Now,
-                        Status = "Present",
-                        Remarks = "Checked in"
-                    };
-
-                    _context.Attendances.Add(newAttendance);
-                    await _context.SaveChangesAsync();
                     SuccessMessage = "Check-in successful at " + DateTime.Now.ToString("hh:mm tt");
                 }
                 else if (action == "checkout")
@@ -104,9 +96,14 @@ namespace EduRideCode.Pages.Driver
                         return Page();
                     }
 
-                    attendance.CheckOutTime = DateTime.Now;
-                    attendance.Remarks = "Checked out";
-                    await _context.SaveChangesAsync();
+                    bool checkedOut = await _attendanceService.MarkCheckOut(_driverId);
+                    if (!checkedOut)
+                    {
+                        ErrorMessage = "Unable to check out right now. Please try again.";
+                        await LoadAllData();
+                        return Page();
+                    }
+
                     SuccessMessage = "Check-out successful at " + DateTime.Now.ToString("hh:mm tt");
                 }
 

@@ -1,3 +1,4 @@
+using EduRideCode.BL;
 using EduRideCode.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -9,10 +10,12 @@ namespace EduRideCode.Pages.Account
     public class SignupModel : PageModel
     {
         private readonly EduRideDbContext _context;
+        private readonly Validator _validator;
 
-        public SignupModel(EduRideDbContext context)
+        public SignupModel(EduRideDbContext context, Validator validator)
         {
             _context = context;
+            _validator = validator;
         }
 
         public string SuccessMessage { get; set; } = "";
@@ -42,6 +45,39 @@ namespace EduRideCode.Pages.Account
             }
 
             string normalizedEmail = email.Trim().ToLowerInvariant();
+
+            if (!_validator.isValidEmail(normalizedEmail))
+            {
+                ErrorMessage = "Please enter a valid email address";
+                return Page();
+            }
+
+            if (!string.IsNullOrWhiteSpace(phoneNumber) && !_validator.isValidPhoneNumber(phoneNumber.Trim()))
+            {
+                ErrorMessage = "Phone number must be 11 digits";
+                return Page();
+            }
+
+            if (role == "Student" && !string.IsNullOrWhiteSpace(registrationNumber) && !_validator.isValidRegistrationNumber(registrationNumber.Trim()))
+            {
+                ErrorMessage = "Registration number must be 5-20 characters";
+                return Page();
+            }
+
+            if (role == "Driver")
+            {
+                if (!string.IsNullOrWhiteSpace(licenseNumber) && !_validator.isValidLicenseNumber(licenseNumber.Trim()))
+                {
+                    ErrorMessage = "License number must be 5-20 characters";
+                    return Page();
+                }
+
+                if (age > 0 && !_validator.isValidDriverAge(age))
+                {
+                    ErrorMessage = "Driver age must be between 21 and 60";
+                    return Page();
+                }
+            }
 
             // Check if email already exists (case-insensitive)
             var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
