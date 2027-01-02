@@ -106,4 +106,53 @@ app.UseSession();
 app.UseAuthorization();
 app.MapRazorPages();
 
+// ==========================================
+// LIVE BUS TRACKING (In-Memory Minimal API)
+// ==========================================
+var liveBusLocations = new System.Collections.Concurrent.ConcurrentDictionary<int, (double Lat, double Lng, DateTime UpdatedAt)>();
+
+app.MapPost("/api/bus/location", (BusLocationDto dto) =>
+{
+    if (dto.BusId <= 0)
+    {
+        return Results.BadRequest(new { error = "busId must be greater than 0." });
+    }
+
+    liveBusLocations[dto.BusId] = (dto.Latitude, dto.Longitude, DateTime.UtcNow);
+    return Results.Ok(new { status = "saved", busId = dto.BusId });
+});
+
+app.MapGet("/api/bus/{busId:int}/location", (int busId) =>
+{
+    if (!liveBusLocations.TryGetValue(busId, out var loc))
+    {
+        return Results.NotFound(new { error = $"No live location found for bus {busId}." });
+    }
+
+    return Results.Ok(new
+    {
+        busId,
+        latitude = loc.Lat,
+        longitude = loc.Lng,
+        updatedAt = loc.UpdatedAt
+    });
+});
+
+app.MapGet("/api/buses/locations", () =>
+{
+    var locations = liveBusLocations
+        .OrderBy(kvp => kvp.Key)
+        .Select(kvp => new
+        {
+            busId = kvp.Key,
+            latitude = kvp.Value.Lat,
+            longitude = kvp.Value.Lng,
+            updatedAt = kvp.Value.UpdatedAt
+        });
+
+    return Results.Ok(locations);
+});
+
 app.Run();
+
+public record BusLocationDto(int BusId, double Latitude, double Longitude);

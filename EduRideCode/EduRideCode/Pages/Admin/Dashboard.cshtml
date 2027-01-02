@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Admin.AdminDashboardModel
 @{
     ViewData["Title"] = "Admin Dashboard";
@@ -170,6 +170,25 @@
     }
 </div>
 
+<div class="section-title">
+    <div class="bar"></div>
+    <h2>Live Fleet Map</h2>
+</div>
+
+<div class="fleet-map-card">
+    <div class="fleet-map-header">
+        <div class="fleet-map-info">
+            <i class="fas fa-satellite-dish"></i>
+            <span>All currently broadcasting buses (refreshes every 3s)</span>
+        </div>
+        <span id="fleetStatusBadge" class="fleet-status-badge waiting">Waiting for buses...</span>
+    </div>
+    <div id="adminFleetMap" style="height: 380px; width: 100%; border-radius: 14px;"></div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
 <style>
     .stats-grid {
         display: grid;
@@ -308,4 +327,140 @@
             grid-template-columns: 1fr;
         }
     }
+
+    .fleet-map-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+
+    .fleet-map-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+
+    .fleet-map-info {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #0A1E3F;
+    }
+
+    .fleet-map-info i {
+        color: #FFD700;
+    }
+
+    .fleet-status-badge {
+        padding: 0.3rem 0.8rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .fleet-status-badge.waiting { background: #fff3cd; color: #856404; }
+    .fleet-status-badge.live { background: #d4edda; color: #155724; }
+    .fleet-status-badge.error { background: #f8d7da; color: #721c24; }
 </style>
+
+<script>
+    (function () {
+        const mapEl = document.getElementById('adminFleetMap');
+        const badge = document.getElementById('fleetStatusBadge');
+        if (!mapEl || typeof L === 'undefined') return;
+
+        const adminFleetMap = L.map('adminFleetMap').setView([31.5204, 74.3587], 12);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(adminFleetMap);
+
+        const fleetIcon = L.divIcon({
+            html: '<div style="background: #0A1E3F; color: #FFD700; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid #FFD700; box-shadow: 0 2px 6px rgba(0,0,0,0.3);"><i class="fas fa-bus" style="font-size: 14px;"></i></div>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+            className: 'admin-fleet-marker'
+        });
+
+        const fleetMarkers = {};
+        let hasFittedOnce = false;
+
+        function setFleetBadge(mode, text) {
+            badge.className = 'fleet-status-badge ' + mode;
+            badge.textContent = text;
+        }
+
+        function pollFleetLocations() {
+            fetch('/api/buses/locations')
+                .then(res => {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
+                .then(buses => {
+                    if (!Array.isArray(buses) || buses.length === 0) {
+                        Object.keys(fleetMarkers).forEach(id => {
+                            adminFleetMap.removeLayer(fleetMarkers[id]);
+                            delete fleetMarkers[id];
+                        });
+                        setFleetBadge('waiting', 'Waiting for buses...');
+                        return;
+                    }
+
+                    const activeIds = new Set();
+                    const latLngs = [];
+
+                    buses.forEach(bus => {
+                        const id = String(bus.busId);
+                        activeIds.add(id);
+                        const latLng = [bus.latitude, bus.longitude];
+                        latLngs.push(latLng);
+
+                        const updatedLabel = bus.updatedAt ? new Date(bus.updatedAt).toLocaleTimeString() : 'just now';
+                        const popupHtml = '<b>Bus #' + bus.busId + ' (Live)</b><br>' +
+                            bus.latitude.toFixed(5) + ', ' + bus.longitude.toFixed(5) +
+                            '<br><small>Updated: ' + updatedLabel + '</small>';
+
+                        if (fleetMarkers[id]) {
+                            fleetMarkers[id].setLatLng(latLng);
+                            fleetMarkers[id].setPopupContent(popupHtml);
+                        } else {
+                            fleetMarkers[id] = L.marker(latLng, { icon: fleetIcon })
+                                .addTo(adminFleetMap)
+                                .bindPopup(popupHtml);
+                        }
+                    });
+
+                    Object.keys(fleetMarkers).forEach(id => {
+                        if (!activeIds.has(id)) {
+                            adminFleetMap.removeLayer(fleetMarkers[id]);
+                            delete fleetMarkers[id];
+                        }
+                    });
+
+                    if (!hasFittedOnce && latLngs.length > 0) {
+                        hasFittedOnce = true;
+                        if (latLngs.length === 1) {
+                            adminFleetMap.setView(latLngs[0], 14);
+                        } else {
+                            adminFleetMap.fitBounds(latLngs, { padding: [40, 40] });
+                        }
+                    }
+
+                    setFleetBadge('live', buses.length + ' Live');
+                })
+                .catch(() => {
+                    setFleetBadge('error', 'Connection Error');
+                });
+        }
+
+        pollFleetLocations();
+        setInterval(pollFleetLocations, 3000);
+    })();
+</script>

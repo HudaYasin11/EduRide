@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model EduRideCode.Pages.Driver.DashboardModel
 @{
     Layout = "/Pages/Shared/_Layout.cshtml";
@@ -103,6 +103,36 @@
             </ul>
             <button class="role-btn">Report Issue →</button>
         </div>
+    </div>
+</div>
+
+<div class="live-gps-card">
+    <div class="live-gps-header">
+        <div>
+            <h3><i class="fas fa-satellite-dish"></i> Live Bus Location Sharing</h3>
+            <p class="live-gps-subtitle">Broadcast GPS coordinates to Student &amp; Admin live maps (Assigned Bus: @Model.AssignedBusNumber)</p>
+        </div>
+        <span id="liveGpsBadge" class="live-gps-badge idle">Idle</span>
+    </div>
+
+    <div class="live-gps-controls">
+        <label for="liveGpsBusId" class="live-gps-label">Bus ID:</label>
+        <input type="number" id="liveGpsBusId" min="1" value="1" class="live-gps-input" />
+        <button type="button" id="btnStartLiveGps" class="live-gps-btn primary">
+            <i class="fas fa-location-arrow"></i> Start Live GPS
+        </button>
+        <button type="button" id="btnSimulateDemo" class="live-gps-btn demo">
+            <i class="fas fa-route"></i> Simulate Demo Route
+        </button>
+        <button type="button" id="btnStopLiveGps" class="live-gps-btn stop" disabled>
+            <i class="fas fa-stop"></i> Stop
+        </button>
+    </div>
+
+    <div class="live-gps-readout">
+        <span><strong>Status:</strong> <span id="liveGpsStatusText">Not broadcasting</span></span>
+        <span><strong>Last Sent:</strong> <span id="liveGpsCoordsText">—</span></span>
+        <span><strong>Updated:</strong> <span id="liveGpsTimeText">—</span></span>
     </div>
 </div>
 
@@ -310,4 +340,218 @@
             grid-template-columns: repeat(2, 1fr);
         }
     }
+
+    .live-gps-card {
+        background: white;
+        border-radius: 20px;
+        padding: 1.25rem 1.5rem;
+        margin-bottom: 2rem;
+        border-left: 5px solid #FFD700;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    }
+
+    .live-gps-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+
+    .live-gps-header h3 {
+        margin: 0;
+        font-size: 1.05rem;
+        color: #0A1E3F;
+    }
+
+    .live-gps-subtitle {
+        margin: 0.25rem 0 0;
+        font-size: 0.8rem;
+        color: #666;
+    }
+
+    .live-gps-badge {
+        padding: 0.3rem 0.8rem;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .live-gps-badge.idle { background: #ecf0f1; color: #555; }
+    .live-gps-badge.live { background: #d4edda; color: #155724; }
+    .live-gps-badge.sim { background: #fff3cd; color: #856404; }
+    .live-gps-badge.error { background: #f8d7da; color: #721c24; }
+
+    .live-gps-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.9rem;
+    }
+
+    .live-gps-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #0A1E3F;
+    }
+
+    .live-gps-input {
+        width: 72px;
+        padding: 0.45rem 0.6rem;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 0.9rem;
+    }
+
+    .live-gps-btn {
+        border: none;
+        border-radius: 10px;
+        padding: 0.5rem 1rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.2s ease;
+    }
+
+    .live-gps-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .live-gps-btn.primary { background: #0A1E3F; color: white; }
+    .live-gps-btn.demo { background: #FFD700; color: #0A1E3F; }
+    .live-gps-btn.stop { background: #e74c3c; color: white; }
+
+    .live-gps-readout {
+        display: flex;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        font-size: 0.82rem;
+        color: #444;
+        background: #f8f9fa;
+        padding: 0.65rem 0.9rem;
+        border-radius: 10px;
+    }
 </style>
+
+<script>
+    (function () {
+        const busIdInput = document.getElementById('liveGpsBusId');
+        const btnStart = document.getElementById('btnStartLiveGps');
+        const btnDemo = document.getElementById('btnSimulateDemo');
+        const btnStop = document.getElementById('btnStopLiveGps');
+        const badge = document.getElementById('liveGpsBadge');
+        const statusText = document.getElementById('liveGpsStatusText');
+        const coordsText = document.getElementById('liveGpsCoordsText');
+        const timeText = document.getElementById('liveGpsTimeText');
+
+        const demoRouteCoords = [
+            { lat: 31.5799, lng: 74.3563 },
+            { lat: 31.5656, lng: 74.3442 },
+            { lat: 31.5497, lng: 74.3436 },
+            { lat: 31.5204, lng: 74.3587 },
+            { lat: 31.5035, lng: 74.3312 }
+        ];
+
+        let liveGpsWatchId = null;
+        let demoRouteTimer = null;
+        let demoStepIndex = 0;
+
+        function setState(mode, label, message) {
+            badge.className = 'live-gps-badge ' + mode;
+            badge.textContent = label;
+            statusText.textContent = message;
+        }
+
+        function getBusId() {
+            const parsed = parseInt(busIdInput.value, 10);
+            return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+        }
+
+        function postLocation(lat, lng, sourceLabel) {
+            const busId = getBusId();
+            fetch('/api/bus/location', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ busId: busId, latitude: lat, longitude: lng })
+            })
+                .then(res => {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    coordsText.textContent = lat.toFixed(6) + ', ' + lng.toFixed(6);
+                    timeText.textContent = new Date().toLocaleTimeString();
+                    statusText.textContent = sourceLabel + ' (Bus #' + busId + ')';
+                })
+                .catch(err => {
+                    setState('error', 'Error', 'Failed to send location: ' + err.message);
+                });
+        }
+
+        function stopSharing(keepStatus) {
+            if (liveGpsWatchId !== null && navigator.geolocation) {
+                navigator.geolocation.clearWatch(liveGpsWatchId);
+                liveGpsWatchId = null;
+            }
+            if (demoRouteTimer !== null) {
+                clearInterval(demoRouteTimer);
+                demoRouteTimer = null;
+            }
+            btnStart.disabled = false;
+            btnDemo.disabled = false;
+            btnStop.disabled = true;
+            if (!keepStatus) {
+                setState('idle', 'Idle', 'Stopped broadcasting');
+            }
+        }
+
+        btnStart.addEventListener('click', function () {
+            stopSharing(true);
+            if (!navigator.geolocation) {
+                setState('error', 'Unsupported', 'Geolocation is not supported by this browser.');
+                return;
+            }
+
+            setState('live', 'Live GPS', 'Waiting for GPS fix...');
+            btnStart.disabled = true;
+            btnDemo.disabled = false;
+            btnStop.disabled = false;
+
+            liveGpsWatchId = navigator.geolocation.watchPosition(
+                function (position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    setState('live', 'Live GPS', 'Sending live coordinates...');
+                    postLocation(lat, lng, 'Broadcasting Live GPS');
+                },
+                function (error) {
+                    setState('error', 'GPS Error', error.message || 'Unable to read GPS location.');
+                    stopSharing(true);
+                },
+                { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+            );
+        });
+
+        btnDemo.addEventListener('click', function () {
+            stopSharing(true);
+            demoStepIndex = 0;
+            btnStart.disabled = false;
+            btnDemo.disabled = true;
+            btnStop.disabled = false;
+            setState('sim', 'Demo Mode', 'Simulating Lahore route...');
+
+            function sendNextDemoPoint() {
+                const pt = demoRouteCoords[demoStepIndex % demoRouteCoords.length];
+                demoStepIndex += 1;
+                postLocation(pt.lat, pt.lng, 'Simulating Demo Route');
+            }
+
+            sendNextDemoPoint();
+            demoRouteTimer = setInterval(sendNextDemoPoint, 3000);
+        });
+
+        btnStop.addEventListener('click', function () {
+            stopSharing(false);
+        });
+    })();
+</script>
